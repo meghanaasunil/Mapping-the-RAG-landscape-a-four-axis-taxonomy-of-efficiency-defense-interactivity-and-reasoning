@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Performance metrics of QA-centric Retrieval-Augmented Generation models across multiple evaluation criteria. ``-'' indicates data not reported.}
+\label{tab:qa_rag_models}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{p{3.5cm}p{3.5cm}p{2.4cm}p{2.4cm}p{2.8cm}}
+\toprule
+\textbf{Method} & \textbf{Dataset / Setting} & \textbf{Accuracy / F1} & \textbf{Hallucination / Consistency} & \textbf{Retrieval Effectiveness} \\
+\midrule
+\textbf{FoRAG} & WebGPT (en), WebCPM (zh) & Factuality: 0.82–0.99 & Coherence: 0.91–0.98 & Training Time (Holistic): 33.1h \\
+\textbf{WeKnow-RAG} & 4 domains, classification, chunk-size eval & Accuracy: 0.10–0.41 & Hallucination: 0.025–0.35 & Confidence-aware retrieval analysis \\
+\textbf{GenGround} & HotpotQA, MuSiQue, StrategyQA & F1: 27.3–52.3 & Semantic Acc: 24.7–55.7 & - \\
+\textbf{FRAMES} & Internal multi-hop QA benchmark & Acc: 0.408–0.729 & - & Prompting strategy comparison \\
+\textbf{Adobe RAG} & Adobe product corpus & nDCG: 0.692–0.822 & - & Dataset coverage breakdown \\
+\textbf{Self-RAG (TA-ARE)} & RetrievalQA (various LLMs) & Match Acc: 6.0–46.4 & - & Retrieval Acc: up to 100\% \\
+\textbf{QA-RAG} & RAPTOR, HFusion, QRFusion & BLEU-1: up to 1.33; METEOR: 0.99 & ROUGE-L: 0.9 (best) & Multi-type QA retrieval fusion \\
+\textbf{RQ-RAG} & ARC, POPQA, 2Wiki, MUSIQUE & Acc: 41.7–79.4 & - & Retrieval Source Comparison (Wiki, DDG, Bing) \\
+\textbf{PRCA} & SQuAD, HotpotQA, TopiQCQA & - & - & Contextual Adapter across 3 QA datasets \\
+\textbf{Face4RAG} & Synthetic + Real QA data (Chinese) & - & Pos Rate: 30–63\% & Segment-level evaluation \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

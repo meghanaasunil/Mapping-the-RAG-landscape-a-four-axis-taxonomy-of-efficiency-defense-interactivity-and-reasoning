@@ -1,0 +1,60 @@
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15} 
+\caption{Comparison of Retrieval-Based Code Generation Systems and Metrics}
+\label{tab:codegen_eval}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l l}
+\toprule
+\textbf{Model} & \textbf{Category} & \textbf{Attribute / Metric} & \textbf{Score / Description} \\
+\midrule
+\multirow{10}{*}{GitHub Copilot}
+  & IDE Support & Supported IDEs & IntelliJ, VSCode, PyCharm, etc. \\
+  & Reference / Explanation & Provides References & No \\
+  & Reference / Explanation & Explains Suggestions & No \\
+  & Suggestion Variety & Options Returned & Up to 10 \\
+  & Training Source & Data & Public Repositories \\
+  & Languages Supported & Best With & C, C++, Java, Python, etc. \\
+  & Accessibility & Offline / Local Access & No / Yes \\
+  & Release Info & Developer / Release & OpenAI–Microsoft / Oct 2021 \\
+  & Pricing & Subscriptions & Free for Students; \$10–\$19/month \\
+\hdashline[1pt/1pt]
+\multirow{6}{*}{Amazon CodeWhisperer} 
+  & IDE Support & Supported IDEs & JetBrains, VS Code, AWS Cloud9 \\
+  & Reference / Explanation & Provides References & Yes \\
+  & Suggestion Variety & Options Returned & Up to 5 \\
+  & Accessibility & Offline / Local Files & No / Yes \\
+  & Release Info & Developer / Release & AWS / June 2022 \\
+\hdashline[1pt/1pt]
+\multirow{6}{*}{ChatGPT~\cite{openai2024gpt4technicalreport}}
+  & IDE Support & Supported IDEs & None \\
+  & Reference / Explanation & Explains Suggestions & Yes \\
+  & Suggestion Variety & Options Returned & One per request \\
+  & Training Source & Data & GitHub, GitLab, Codex \\
+  & Accessibility & Offline / Local Files & No / No \\
+  & Release Info & Developer / Release & OpenAI / Nov 2022 \\
+\hdashline[1pt/1pt]
+\multirow{4}{*}{ProCC} 
+  & Accuracy & EM (Open-Source / Private) & 8.6\% / 10.1\% \\
+  & Fine-Tuning Gain & Gain After FT & 5.6\% \\
+  & Model Performance & CodeLlama EM / ES & 54.66 / 75.85 \\
+  & Model Performance & StarCoder EM / ES & 49.14 / 72.69 \\
+\hdashline[1pt/1pt]
+\multirow{3}{*}{RAG + Few-Shot for DSLs} 
+  & GPT-3.5 Error Rate & 1–4 Shots & 100\%, 100\%, 96\%, 73\% \\
+  & GPT-4 Error Rate & 1–4 Shots & 40\%, 49\%, 42\%, 29\% \\
+\hdashline[1pt/1pt]
+\multirow{8}{*}{CodeT5+} 
+  & Code Completion & pass@1 / @10 / @100 & 35.0\%, 54.5\%, 77.9\% \\
+  & Math QA (Python) & pass@80 / @100 & 87.4\%, 73.8\% \\
+  & GSM8K (Python) & pass@80 / @100 & 73.8\%, 87.4\% \\
+  & Summarization & BLEU-4 & 33.83\% \\
+  & Completion & Exact Match & 44.86\% \\
+  & Retrieval & MRR (Text-to-Code) & 77.4 \\
+  & Defect Detection & Accuracy & 66.7\% \\
+  & Clone Detection & F1 Score & 95.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

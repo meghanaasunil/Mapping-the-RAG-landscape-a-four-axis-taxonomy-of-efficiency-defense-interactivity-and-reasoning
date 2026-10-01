@@ -1,0 +1,35 @@
+\begin{table*}[t]
+\centering
+\caption{Evaluation of RAG Models for Scientific and Legal Text Processing}
+\label{tab:legal_sci_rag_2}
+\begin{tabular}{@{}p{2.5cm}p{3.2cm}p{3.3cm}p{2.7cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Setting / Task} & \textbf{Precision / Recall / F1} & \textbf{Other Metrics / Notes} \\
+\midrule
+CaseGPT & Medical, Legal Domain QA & 
+\textit{Medical:} Precision@10: 0.90, F1: 0.89 \newline
+\textit{Legal:} Precision@10: 0.93, F1: 0.91 & 
+MRR: 0.92 (med), 0.94 (legal) \newline
+NDCG@10: 0.91/0.93 \newline
+Human Scores: Quality: 4.3, Relevance: 4.5 \\
+\addlinespace
+CBR-RAG & Case Law Legal QA & 
+– & 
+Top Statutes: Fed. Court Rules (9), Civil Aviation (8), etc. \newline
+Improves grounding using legal precedent \\
+\addlinespace
+LegalBench-RAG & Benchmark Evaluation & 
+– & 
+Q\&A Counts: CUAD (4042), MAUD (1676), etc. \newline
+Total Q\&A: 6858 \\
+\addlinespace
+HyPA-RAG & Hybrid Retrieval + Adaptation & 
+Context Recall: 0.9046 \newline
+Faithfulness: 0.8430 \newline
+F1 Similarity: 0.8621 & 
+Correctness (1-5): 4.25 \newline
+PA-Class (2/3): 0.90/0.89 \newline
+Answer Relevancy: 0.79 / 0.77 \\
+\bottomrule
+\end{tabular}
+\end{table*}

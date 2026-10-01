@@ -1,0 +1,40 @@
+\begin{table*}[t]
+\centering
+\renewcommand{\arraystretch}{1.15} 
+\caption{Evaluation of RAG-based and LLM-enhanced systems in educational and corporate contexts}
+\label{tab:edu_corp_usecases}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lp{5cm}p{5cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Metric} & \textbf{Details} \\
+\midrule
+\multirow{3}{*}{LLaMA2} 
+& Precision & 89\% \\
+& Recall & 84.5\% \\
+& Accuracy & 85\% \\
+\hdashline[1pt/1pt]
+\multirow{8}{*}{RAG (Cost across prompting strategies)} 
+& Zero-shot Prompt Type I (GPT-3.5 Turbo) & \$0.100 \\
+& Zero-shot Prompt Type II (GPT-3.5 Turbo) & \$0.014 \\
+& Tree of Thoughts Prompt (GPT-3.5 Turbo) & \$0.013 \\
+& RAG Prompt (GPT-3.5 Turbo) & \$0.008 \\
+& Zero-shot Prompt Type I (GPT-4 Turbo) & \$1.035 \\
+& Zero-shot Prompt Type II (GPT-4 Turbo) & \$0.188 \\
+& Tree of Thoughts Prompt (GPT-4 Turbo) & \$0.137 \\
+& RAG Prompt (GPT-4 Turbo) & \$0.137 \\
+\hdashline[1pt/1pt]
+\multirow{7}{*}{RAG with GPT-4 (Lecture Feedback System)} 
+& Avg. Feedback Time (with lecture) & 18 seconds \\
+& Avg. Feedback Time (without lecture) & 1–2 seconds \\
+& Linked Lecture Segments & 160 segments \\
+& Avg. Segments per Feedback & 1.67 \\
+& Student Satisfaction (Length) & Neutral to Agree \\
+& Student Trust (Accuracy) & Neutral to Agree \\
+& System Usability Score & 74.8 \\
+\hdashline[1pt/1pt]
+Xwin-LM-70B-V0.1-GPTQ 
+& Question-wise Accuracy & Q1–Q6: 100\%, Overall: 100\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

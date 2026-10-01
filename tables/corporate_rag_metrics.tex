@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering
+\renewcommand{\arraystretch}{1.15} 
+\caption{Metrics and Evaluation Results for RAG-based Corporate Knowledge Management Systems}
+\label{tab:corporate_rag_metrics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llp{10cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Metric} & \textbf{Values and Evaluation Details} \\
+\midrule
+\multirow{3}{*}{RAST (Style Transfer)} & BLEU Scores (SQuAD/1) & Top-1: 19.25, Oracle: 23.23, Pairwise: 48.91, Overall: 9.14 \\
+& BLEU Scores (SQuAD/2) & Top-1: 19.36, Oracle: 22.59, Pairwise: 56.42, Overall: 7.75 \\
+& BLEU Scores (NewsQA) & Top-1: 11.02, Oracle: 16.26, Pairwise: 23.16, Overall: 7.74 \\
+\hdashline[1pt/1pt]
+\multirow{4}{*}{bge-large-en-v1.5} & NDCG@10 & 0.85 \\
+& Accuracy@k (Combined vs. Separate DBs) & k=1: 0.85 / 0.91, k=5: 0.92 / 0.95, k=10: 0.93 / 0.97 \\
+& Training/Test Split & Written: 1450 / 500, Transcribed: 1450 / 500 \\
+& Corpus & Articles: 165 (2004 chunks), Transcribed Data: 59 (4167 chunks) \\
+\hdashline[1pt/1pt]
+\multirow{4}{*}{DS-RAG} & Retrieval Latency & Network-dependent \\
+& Embedding Consistency & Same across providers \\
+& Ranking Time & Tech-dependent \\
+& Similarity Accuracy & High (model-dependent) \\
+\hdashline[1pt/1pt]
+\multirow{14}{*}{Chipper (Financial Reports)} & Element Distribution & NarrativeText: 61,780; Title: 29,664; Tables: 7,700; etc. \\
+& Chunking Stats & Base128: 64k chunks (Mean 800), Base256: 32k, Base512: 16k, Chipper: 20.8k \\
+& Retrieval Accuracy (Page Level) & Base128: 72.34\%, Base256: 73.05\%, Base512: 68.09\%, Aggregated: 83.69\% \\
+& Retrieval ROUGE/BLEU & Base128: 0.383 / 0.181, Base256: 0.433 / 0.231, Base512: 0.455 / 0.250 \\
+& Chipper Aggregated Scores & ROUGE: 0.568, BLEU: 0.452, Accuracy: 84.40\% \\
+& Keywords Chipper Scores & ROUGE: 0.444, BLEU: 0.315, Accuracy: 46.10\% \\
+& Summary Chipper Scores & ROUGE: 0.473, BLEU: 0.350, Accuracy: 62.41\% \\
+& Prefix+Table Chipper Scores & ROUGE: 0.514, BLEU: 0.400, Accuracy: 67.38\% \\
+& Q\&A Results (Base128) & No answer: 35.46\%, GPT-4: 29.08\%, Manual: 35.46\% \\
+& Q\&A Results (Base256) & No answer: 25.53\%, GPT-4: 32.62\%, Manual: 36.88\% \\
+& Q\&A Results (Base512) & No answer: 24.82\%, GPT-4: 41.84\%, Manual: 48.23\% \\
+& Q\&A Results (Keywords) & No answer: 22.70\%, GPT-4: 43.97\%, Manual: 53.19\% \\
+& Q\&A Results (Summary) & No answer: 17.73\%, GPT-4: 43.97\%, Manual: 51.77\% \\
+& Q\&A Results (Prefix+Table) & No answer: 20.57\%, GPT-4: 41.13\%, Manual: 53.19\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

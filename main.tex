@@ -1,0 +1,112 @@
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+
+
+\usepackage[T1]{fontenc}
+%\usepackage[pagebackref=true,breaklinks,colorlinks, citecolor=blue, hypertexnames=false]{hyperref}
+\usepackage[pagebackref=true,breaklinks=true,colorlinks,citecolor=blue,urlcolor=blue,linkcolor=blue]{hyperref}
+%\usepackage[colorlinks,linkcolor=blue,citelink=blue,anchorcolor=black]{hyperref}
+\usepackage[numbers]{natbib}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{bbm}
+\usepackage{algorithm}
+\usepackage{algpseudocode} % in place of algorithmic: the algorithms are written in algpseudocode syntax
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tablefootnote}
+\usepackage{colortbl}
+\usepackage{arydshln} % \hdashline rules in the tables
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{sidecap}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{xcolor}
+\usepackage{xspace}
+\usepackage{chngcntr}
+\usepackage{inconsolata}
+\usepackage{listings}
+\usepackage{xr}
+\usepackage{tcolorbox}
+\usepackage{threeparttable}
+\usepackage{lmodern}
+\usepackage{paralist}
+\usepackage{multicol}
+\usepackage{pifont}
+\usepackage{subcaption}
+\usepackage{fontawesome5}
+\usepackage{xcolor}      % To customize colors
+
+\ifCLASSINFOpdf
+\else
+\fi
+
+% correct bad hyphenation here
+\hyphenation{op-tical net-works semi-conduc-tor}
+
+\definecolor{mygray}{gray}{0.9}
+
+% \paragraph as an unnumbered bold run-in heading; the class default would print
+% "4.2.0.1 Heading.:" (numbered, with a colon after the heading's own period)
+\renewcommand{\paragraph}[1]{\par\noindent\textbf{#1}}
+\begin{document}
+
+
+
+% temporary, remove it once the structure is formed
+% \tableofcontents
+% \clearpage
+% \newpage
+\input{preamble}
+\title{Mapping the RAG Landscape: A Four-Axis Taxonomy of Efficiency, Defense, Interactivity, and Reasoning}
+
+
+
+\author{Meghana Sunil$^{1\dagger}$, Shravya V$^{1\dagger}$, Shravan Venkatraman$^{2}$, Joe Dhanith P R$^{1*}$ \\
+\IEEEcompsocitemizethanks{
+\IEEEcompsocthanksitem
+$^{1}$School of Computer Science and Engineering, Vellore Institute of Technology, Chennai, India.
+\IEEEcompsocthanksitem $^{2}$Mohamed bin Zayed University of Artificial Intelligence, Abu Dhabi, UAE.
+\IEEEcompsocthanksitem $^{*}$Corresponding author(s). E-mail(s): \mbox{joedhanith.pr@vit.ac.in}
+\IEEEcompsocthanksitem {\raggedright Contributing authors: \mbox{meghana.sunil2023@vitstudent.ac.in}; \mbox{shravya.v2023@vitstudent.ac.in}; \mbox{shravan.venkatraman@mbzuai.ac.ae}\par}
+\IEEEcompsocthanksitem $^{\dagger}$These authors contributed equally to this work.
+}}
+
+% The paper headers
+\markboth{}%
+{Mapping the RAG Landscape}
+
+\input{content/abstract}
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+
+
+\input{content/introduction}
+\input{content/methodology}
+\input{content/taxonomy}
+\input{content/applications}
+\input{content/challenges}
+\input{content/directions}
+\input{content/guidance}
+\input{content/conclusion}
+\input{content/declarations}
+\appendices
+
+
+\ifCLASSOPTIONcaptionsoff
+  \newpage
+\fi
+
+
+\bibliographystyle{ieeetr}  % Use IEEE citation style
+{\footnotesize
+\bibliography{main}}  %
+
+\end{document}
+
+

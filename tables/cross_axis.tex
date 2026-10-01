@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\caption{Cross-axis comparison of representative RAG methods. Each method is marked (\ding{51}) with the cross-cutting design features it exhibits and the research question(s) it primarily addresses. Feature columns: \emph{Comp./cost}-compression- or cost-aware context selection; \emph{Multi-step}-retrieval interleaved across reasoning or refinement steps; \emph{Safety}-toxicity, bias, or privacy filtering; \emph{Personal.}-user/history-conditioned retrieval; \emph{Structured}-retrieval over graphs, tables, or other structure; \emph{Verify}-critique or verification of retrieved evidence.}
+\label{tab:cross-axis}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{Retrieval} & \textbf{Comp./cost} & \textbf{Multi-step} & \textbf{Safety} & \textbf{Personal.} & \textbf{Structured} & \textbf{Verify} & \textbf{Primary RQ} \\
+\midrule
+\multicolumn{9}{@{}l}{\textit{Compression \& Efficiency (RQ1)}}\\
+RAPTOR~\cite{raptor2024} & Dense & \ding{51} & $-$ & $-$ & $-$ & \ding{51} & $-$ & RQ1 \\
+xRAG~\cite{xrag2024} & Dense & \ding{51} & $-$ & $-$ & $-$ & $-$ & $-$ & RQ1 \\
+RQ-RAG~\cite{rqrag2024} & Dense & \ding{51} & \ding{51} & $-$ & $-$ & $-$ & $-$ & RQ1 \\
+Stochastic RAG~\cite{stochasticrag2024} & Dense & \ding{51} & $-$ & $-$ & $-$ & $-$ & $-$ & RQ1 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Defensive RAG (RQ2)}}\\
+FILCO~\cite{filco2023} & Dense & $-$ & $-$ & \ding{51} & $-$ & $-$ & \ding{51} & RQ2 \\
+SELF-RAG~\cite{selfrag2023} & Dense & $-$ & \ding{51} & \ding{51} & $-$ & $-$ & \ding{51} & RQ2, RQ4 \\
+PoisonedRAG~\cite{poisonedrag2024} & Dense & $-$ & $-$ & \ding{51} & $-$ & $-$ & $-$ & RQ2 \\
+FairRAG~\cite{fairrag2024} & Dense & $-$ & $-$ & \ding{51} & $-$ & $-$ & $-$ & RQ2 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Interactive, User-Centric (RQ3)}}\\
+Chat-REC~\cite{chatrec2023} & Dense & $-$ & $-$ & $-$ & \ding{51} & $-$ & $-$ & RQ3 \\
+PersonaRAG~\cite{personarag2024} & Dense & $-$ & $-$ & $-$ & \ding{51} & $-$ & $-$ & RQ3 \\
+ERAGent~\cite{eragent2024} & Dense & \ding{51} & \ding{51} & $-$ & \ding{51} & $-$ & \ding{51} & RQ3 \\
+ISEEQ~\cite{iseeq2021} & Hybrid & $-$ & \ding{51} & $-$ & $-$ & \ding{51} & $-$ & RQ3 \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Complex Reasoning (RQ4)}}\\
+IRCoT~\cite{interleavedrag2023} & Dense & $-$ & \ding{51} & $-$ & $-$ & $-$ & $-$ & RQ4 \\
+GenGround~\cite{genground2024} & Dense & $-$ & \ding{51} & $-$ & $-$ & $-$ & \ding{51} & RQ4 \\
+PlanRAG~\cite{planrag2024} & Dense & $-$ & \ding{51} & $-$ & $-$ & \ding{51} & $-$ & RQ4 \\
+G-Retriever~\cite{gretriever2024} & Graph & $-$ & $-$ & $-$ & $-$ & \ding{51} & $-$ & RQ4 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

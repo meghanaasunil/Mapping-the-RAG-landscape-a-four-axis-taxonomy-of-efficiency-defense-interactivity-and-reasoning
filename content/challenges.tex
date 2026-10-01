@@ -1,0 +1,77 @@
+\section{Challenges and Open Problems in RAG-LLMs}
+\label{sec:rag-challenges}
+
+The remainder of the paper forms a single, consolidated discussion, presented as four complementary lenses on the same material rather than as independent sections. This section catalogs the open \emph{challenges} that limit current systems; \S\ref{sec:future-directions} maps those challenges to concrete \emph{research directions}; \S\ref{sec:actionable-guidance} translates the resulting understanding into \emph{actionable guidance} for practitioners; and \S\ref{sec:conclusion} synthesizes the overall outlook. We retain these as separate labeled sections so that readers can navigate directly to challenges, directions, or guidance, but they are intended to be read together as the survey's discussion of where the field stands and where it should go-each organized, like the taxonomy, around the four research questions RQ1-RQ4.
+
+The challenges facing modern RAG systems directly limit factual reliability, adaptability, and safe deployment across the four major axes of the field: efficiency-driven retrieval, defensive and safety-aware methods, user-centric personalization, and complex multi-step reasoning. These difficulties reveal structural gaps in how retrieval, generation, and reasoning pipelines interact under real-world constraints. Mapped to the research questions introduced in \S\ref{sec:introduction}: retrieval bottlenecks (\S\ref{sec:retrieval-bottlenecks}) and scalability (\S\ref{sec:rag-scalability}) expose the limits of current answers to \textbf{RQ1}; hallucination and reliability issues (\S\ref{sec:hallucination-reliability}) and explainability gaps (\S\ref{sec:rag-explainability}) cut across \textbf{RQ1}, \textbf{RQ2}, and \textbf{RQ4}; domain adaptation and personalization failures (\S\ref{sec:rag-domain-adaptation}) directly challenge \textbf{RQ3}; and safety, privacy, and adversarial vulnerabilities span \textbf{RQ2} throughout. Together, these challenges highlight the need for more unified retrieval–generation objectives, robust uncertainty modeling, adaptive user- and domain-aware retrieval strategies, and stronger safeguards to ensure that next-generation RAG systems remain reliable, interpretable, and resilient.
+
+\subsection{Retrieval Bottlenecks}
+\label{sec:retrieval-bottlenecks}
+
+One of the most pressing limitations in RAG systems lies in the retrieval pipeline, particularly when operating over large-scale or heterogeneous knowledge bases. The recurring failure modes are:
+
+\begin{itemize}
+  \item As dataset sizes grow, retrieval efficiency becomes a major bottleneck, often resulting in increased latency, reduced relevance of retrieved results, and diminished system scalability-especially in enterprise and real-time applications where timely and accurate responses are critical~\cite{zhou2025efficiency, dsl, chen2023benchmarking}.
+  \item Traditional retrieval methods, such as dense or sparse vector search, can degrade in performance under high retrieval loads or when faced with domain shifts, forcing practitioners into difficult trade-offs between retrieval accuracy and computational efficiency~\cite{xu2023survey, reid2024palm2}; more sophisticated retrievers typically yield higher precision but incur greater inference costs, which can be prohibitive at scale.
+  \item Optimizing the size and granularity of text chunks remains a difficult balancing act: large chunks may provide richer context but introduce semantic noise and redundancy, while small chunks can fragment information and reduce effective relevance~\cite{anonymous2024ragvfinetune, anonymous2025benchmarking}; these issues are compounded in heterogeneous and dynamic corpora, where documents vary widely in structure and length.
+  \item Retrieval bottlenecks are further exacerbated by the limitations of static indexing in evolving knowledge environments: indices are often expensive to rebuild, and many systems lack efficient mechanisms to update or re-rank indices without extensive reprocessing~\cite{dsl, anonymous2024systemstradeoffs}, and current work still lacks adaptive, self-updating retrieval mechanisms that preserve relevance and efficiency as corpora change over time.
+  \item In deployment, this leads to outdated retrieval outputs, higher latency, and reduced reliability-problems that become especially severe in enterprise, time-sensitive, and mission-critical applications.
+\end{itemize}
+
+\input{tables/legal_sci_rag}
+
+\subsection{Hallucination and Reliability Issues}
+\label{sec:hallucination-reliability}
+
+Although RAG frameworks significantly reduce hallucinations in large language models by grounding responses in retrieved evidence, reliability remains a persistent concern:
+
+\begin{itemize}
+  \item Hallucinations still occur when the retrieved content is irrelevant, outdated, or misleading; because generation is conditioned on this context, inaccuracies in retrieval propagate into the final response and can create a false sense of factuality~\cite{liu2023survey, chen2023benchmarking, brown2024kbquality}.
+  \item Even with rich external sources, incomplete or noisy knowledge bases can lead to erroneous answers, particularly in open-domain settings; LLMs also struggle to interpret subtle nuances or contradictions in retrieved text, sometimes producing overly confident responses that misrepresent the evidence~\cite{zhang2024factual, anonymous2024systemstradeoffs}.
+  \item Integrating retrieved content fluently and coherently into generated outputs is itself a challenge: misalignment between retrieved evidence and the model's internal priors can yield unnatural phrasing, semantic inconsistencies, or selective use of evidence that omits key qualifiers~\cite{johnson2024integration}.
+  \item In cases where user queries extend beyond the scope or coverage of the knowledge base, RAG systems may even underperform relative to purely parametric LLMs, because their dependency on external content can constrain generative flexibility~\cite{garcia2023balancing}.
+  \item Ongoing work explores dynamic context filtering, entailment-aware generation, hallucination detection mechanisms, and training objectives that better align factual grounding with semantic fluency~\cite{wang2023realtime, patel2025hallucination}, but a major open problem is the absence of unified, fine-grained frameworks that jointly model retrieval quality, hallucination detection, and generation-time factual verification; most systems still treat retrieval and generation as loosely coupled components, limiting their ability to assess evidence reliability or correct misleading context during inference.
+\end{itemize}
+
+\subsection{Domain Adaptation and Personalization}
+\label{sec:rag-domain-adaptation}
+
+Adapting RAG systems to specialized domains such as scientific research, finance, or medicine introduces unique challenges for both retrieval and generation, and personalization adds a further layer of complexity:
+
+\begin{itemize}
+  \item Distribution shifts between general-purpose LLMs and domain-specific language often lead to failures in extracting relevant information or correctly interpreting specialized terminology, which in turn degrades factuality, coherence, and task relevance~\cite{zhang2024domain, chen2023info}.
+  \item One promising direction involves self-training approaches that jointly develop question answering and generation capabilities tailored to a target domain: by fine-tuning LLMs on instruction-following, search-centric, and domain-specific QA tasks-and then prompting them to generate domain-relevant queries over unlabeled corpora-researchers have shown that iterative feedback loops can improve performance without exhaustive manual annotation~\cite{wang2025selftrain}.
+  \item Complementary frameworks such as \textit{RAG-end2end} jointly train the retriever and generator on domain-specific datasets, allowing all components, including the knowledge index, to adapt in unison to specialized retrieval demands~\cite{liu2024ragend2end}.
+  \item Tailoring RAG systems to individual users or enterprise use cases requires fine-grained control over retrieval content, indexing granularity, and context-aware prompting, often under strict security and compliance constraints; in enterprise deployments, systems must support safe access to proprietary information, raising concerns about data leakage from stored embeddings or vector databases~\cite{brown2023privacy, smith2025vectordb}.
+  \item To mitigate these risks, researchers advocate security-first RAG designs that incorporate access-controlled retrieval, embedding encryption, and AI-driven data classification at ingestion time~\cite{johnson2024dataprotection, patel2023securitybydesign}, and advanced implementations support multi-dimensional access control based on user roles, data sensitivity, and contextual business relevance~\cite{garcia2025accesscontrol}.
+  \item Despite progress, current work still lacks unified frameworks that can simultaneously adapt retrieval, generation, indexing, and personalization signals across heterogeneous domains and user profiles, leading to brittle performance under domain shift, inconsistent personalization quality, and heightened privacy or compliance risks.
+\end{itemize}
+
+\subsection{Scalability and Latency Constraints}
+\label{sec:rag-scalability}
+
+Scalability and latency present persistent bottlenecks in real-time RAG systems:
+
+\begin{itemize}
+  \item As underlying knowledge bases expand, the computational overhead required to retrieve and rank relevant content increases, and even modest delays can disrupt user experience or degrade decision quality in settings such as customer support~\cite{customersupportrag}, healthcare, or autonomous systems~\cite{linkedin2025frag}.
+  \item Recent efforts explore distributed and federated retrieval as practical strategies for handling large-scale data environments: distributed retrieval architectures shard the corpus across multiple nodes, enabling parallel search and improved scalability, while federated retrieval extends this paradigm by querying decentralized and heterogeneous data sources without centralizing storage-a crucial capability in enterprises with siloed knowledge assets~\cite{shojaee2025federated}.
+  \item These architectures, however, introduce new engineering challenges: ensuring consistency across distributed caches, managing load balancing, and maintaining synchronized updates are all non-trivial, especially when corpora change frequently~\cite{30days2024caching}.
+  \item Integrating generation into a distributed RAG setting often requires asynchronous processing and sophisticated caching strategies to avoid new bottlenecks in the information flow; to reduce retrieval latency without sacrificing accuracy, researchers employ advanced indexing techniques, Approximate Nearest Neighbor (ANN) search, pre-fetching, and contextual pre-filtering to narrow candidate sets before full scoring~\cite{imaginary2025scaling}.
+  \item Yet a key gap remains: there are few end-to-end scalable RAG architectures that jointly optimize retrieval, indexing, and generation under real-world latency budgets. In practice, treating retrieval as the sole bottleneck can lead to unpredictable response times and degraded reliability once downstream synchronization and coordination costs are taken into account.
+\end{itemize}
+
+\subsection{Explainability and Interpretability}
+\label{sec:rag-explainability}
+
+One of the core promises of RAG systems is improved transparency over traditional black-box LLMs, owing to their ability to explicitly reference external sources:
+
+\begin{itemize}
+  \item By anchoring responses in retrieved content, RAG systems allow users to trace the origins of generated outputs, verify supporting documents, and understand how information was synthesized~\cite{protecto2025rag, dsl}. This provenance-aware generation is particularly valuable in regulated domains such as healthcare, finance, and law, where justification and auditability are essential~\cite{cloudthat2024pipeline, zhang2024domain, dsl}, making RAG a natural candidate for applications that require both high performance and clear evidence trails.
+  \item Evaluation metrics for RAG explainability have evolved beyond traditional retrieval benchmarks to include contextual precision and contextual recall, which assess not only relevance but also the semantic fit of retrieved context within the generation pipeline~\cite{llms-not-fair2023, nonbrand2025explainablerag}.
+  \item Standard tools such as Mean Reciprocal Rank (MRR) and Mean Average Precision (MAP) remain important for retrieval diagnostics, while newer frameworks like FRAMES~\cite{frames} and Face4RAG~\cite{face4rag} introduce hallucination detection and logical consistency scoring for end-to-end system integrity.
+  \item To further improve interpretability, researchers have proposed visualizing attention flows between retrieved documents and generated tokens, enabling more intuitive debugging and model introspection~\cite{llms-not-fair2023}; some systems also integrate rule-based reasoning or knowledge graph overlays to constrain generation within domain-specific bounds, reducing error propagation and supporting semi-symbolic inference~\cite{xaiworld2025graph}.
+  \item Despite these advances, RAG systems remain susceptible to opaque behaviors when retrieval fails, when LLMs override retrieved facts, or when evidence is selectively used; ongoing work therefore investigates integrating explainability into training objectives, employing counterfactual prompting, and designing interactive user interfaces that expose the decision path taken by RAG models in real time~\cite{zhang2024domain, nonbrand2025explainablerag}.
+  \item A significant open problem is the absence of standardized, fine-grained frameworks that unify retrieval transparency, reasoning traceability, and generation-level attribution into a single interpretable pipeline. In deployment, this fragmentation hinders trust, auditability, and error analysis-especially in regulated or high-stakes environments where stakeholders must understand not only what the model retrieved, but how that evidence shaped its final reasoning process.
+\end{itemize}
+
+

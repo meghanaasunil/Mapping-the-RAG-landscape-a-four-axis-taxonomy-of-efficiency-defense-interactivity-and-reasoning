@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\renewcommand{\arraystretch}{1.15} 
+\caption{Overview of Security, Fairness, and Privacy-focused RAG Systems}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Datasets / Evaluation Context} & \textbf{Key Metrics / Findings} \\
+\midrule
+PoisonedRAG & NQ, HotpotQA, MS-MARCO & ASR: 0.97–0.99; F1-Score: 0.96–1.00 \\
+RAG (CoCondenser + MiniLM) & Government, Education, Society, Health & ASR: 0.17–0.50; ASV: –0.17 to 0.67 \\
+RC-RAG & Internal eval on ChatGPT and Mistral & Risk: 14.94–19.00; Carefulness: 52.87–65.37 \\
+Towards Fair RAG & Exposure Disparity Benchmarks & EE-D: 0.14; EE-R: 0.28 \\
+LLaMA2-7B-Chat & Health, Enron Attacks & ROUGE Prompts: 73–111; Repeat Contexts: 55–135 \\
+BadRAG & GPT-4, Claude-3 Evaluation & Retrieval Success: 98.9\%; Rejection Rate: 74.6\% \\
+SAGE & HealthcareMagic, Wiki-PII & BLEU-1: 0.01–0.11; ROUGE-L: 0.02–0.09 \\
+\bottomrule
+\end{tabular}%
+}
+\label{tab:security_fairness_rag}
+\end{table*}

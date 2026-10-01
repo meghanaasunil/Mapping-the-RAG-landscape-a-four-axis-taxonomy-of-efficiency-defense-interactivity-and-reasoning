@@ -1,0 +1,537 @@
+\section{Taxonomy of RAG-LLM Architectures}
+\label{sec:taxonomy}
+
+\subsection{Conceptual Overview}
+\label{sec:rag_foundations}
+RAG is a hybrid framework that enhances the capabilities of Large Language Models (LLMs) by integrating real-time information retrieval into the text generation process. Unlike conventional LLMs that rely entirely on static, parametric knowledge learned during pre-training, RAG introduces an external retrieval step that surfaces relevant, up-to-date information from knowledge bases, databases, or document repositories. This augmentation allows the model to produce more reliable and contextually grounded outputs while mitigating hallucinations that arise when the model lacks sufficient internal knowledge. The dynamic nature of retrieval enables RAG systems to remain responsive in domains where information evolves rapidly, making them especially effective in knowledge-intensive or time-sensitive applications.
+
+The RAG framework operates in two principal stages. During the retrieval stage, the system identifies documents or passages that are relevant to an input query using methods such as Dense Passage Retrieval (DPR), which leverages neural embeddings for semantic matching, or sparse techniques like BM25, which use term-frequency and inverse-document-frequency scoring. Following retrieval, the generation stage conditions a pre-trained language model, such as GPT or T5, on the combined query and retrieved content to synthesize a coherent and factually grounded response. This fusion step ensures that generated text reflects both the model’s parametric knowledge and the contextual evidence provided through retrieval. 
+
+A key advantage of RAG lies in its adaptability. Traditional LLMs require costly retraining to incorporate new information, whereas RAG systems can integrate updates at inference time simply by retrieving from refreshed or domain-specific corpora, improving factual accuracy in domains with frequent updates (e.g., medicine, finance, law). This design also improves interpretability, as users can trace generated statements back to supporting evidence rather than an opaque parametric prior, creating a more transparent generation process well suited to knowledge-intensive, time-sensitive, and high-stakes applications.
+
+\subsection{Theoretical Background}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/rag-system.png}
+    \caption{Overview of the Retrieval-Augmented Generation (RAG) pipeline. The workflow is divided into two phases: (1) offline indexing, where source documents are chunked, encoded into dense embeddings, and stored in a vector database; and (2) online retrieval and generation, where the user query is embedded and used to retrieve the top-k semantically relevant document chunks via vector similarity search. The retrieved context is combined with the original query and supplied to the large language model (LLM), enabling grounded and context-aware response generation.}
+    \label{fig:rag-architecture}
+\end{figure}
+
+By separating knowledge retrieval from parametric generation, RAG systems overcome constraints imposed by static training pipelines, remaining responsive in fields such as healthcare, legal reasoning, and technical support where accuracy and specificity are critical. This conceptual shift lays the groundwork for hybrid systems that match the fluency of LLMs with the factual grounding of information retrieval, formalized below.
+
+
+
+The retrieval component in RAG plays a central role in enabling this hybrid functionality. Rather than generating responses solely from internal representations, RAG systems actively search for relevant documents from large-scale knowledge bases, web corpora, or structured datasets. Retrieval methods \cite{zhao2024retrieval} typically fall into two categories. Sparse retrieval techniques such as BM25 rely on term-frequency and inverse-document-frequency scoring, making them effective for keyword-driven matching. Dense retrieval techniques such as Dense Passage Retrieval (DPR) use neural embeddings to capture semantic similarity between queries and documents, enabling retrieval even when wording differs. The retrieved context is subsequently fused with the user query during generation, allowing the model to produce responses that are both grounded and explainable. This integration ensures that retrieved knowledge directly influences the generative process rather than serving as an auxiliary signal.
+
+
+
+This hybridization of parametric and non-parametric knowledge addresses key shortcomings of standard LLMs, particularly their inability to access or incorporate new information after pre-training. While parametric models like GPT provide fluent, general-purpose generation, they are inherently static and cannot adapt without retraining. RAG systems overcome this rigidity by retrieving new information on demand, reducing the need for continual model updates and improving factual consistency. Emerging hybrid approaches further refine this balance by combining the generalization capabilities of parametric models with the precision and relevance offered by retrieval-based augmentation. These methods create a more flexible and adaptive architecture that supports dynamic reasoning, domain-aware responses, and improved robustness across diverse tasks. Figure~\ref{fig:rag-architecture} illustrates the overall structure of a standard RAG pipeline, highlighting how retrieval and generation interact to form grounded responses.
+
+In traditional parametric models, a language model $P_\theta(y \mid x)$ is learned purely from training data, where:
+\begin{equation}
+P_\theta(y \mid x) = \text{Decoder}(x; \theta)
+\end{equation}
+Here, $x$ is the input, $y$ is the output, and $\theta$ represents the fixed parameters learned during training. This formulation captures the standard setting where all knowledge required for generation is internal to the model.
+
+
+In Retrieval-Augmented Generation, this paradigm is extended by incorporating an external retrieval mechanism. Given a query $x$, a set of relevant documents $D = \{d_1, d_2, \dots, d_k\}$ is retrieved from an external corpus $\mathcal{C}$ using a retriever function $R$:
+\begin{equation}
+D = R(x, \mathcal{C})
+\end{equation}
+This retrieved context augments the generative process by providing non-parametric evidence that supports or refines the model's output.
+
+The generation probability is then reformulated as:
+\begin{equation}
+\label{eq:rag-generation}
+P(y \mid x) = \sum_{d \in D} P(y \mid x, d) \cdot P(d \mid x)
+\end{equation}
+where:
+\begin{itemize}
+    \item $P(d \mid x)$ is the probability of retrieving document $d$ given query $x$.
+    \item $P(y \mid x, d)$ is the generation probability conditioned on both the query and the retrieved document.
+\end{itemize}
+This decomposition explicitly models how retrieval influences generation and provides an interpretable formulation for grounding outputs in external knowledge.
+
+\paragraph{Retrieval Models.}
+Sparse and dense retrieval  are two primary families of methods used to identify relevant documents. Sparse retrieval techniques such as BM25 employ TF-IDF-based scoring and match queries to documents based on exact or near-exact keyword overlap. The BM25 scoring function is defined as:
+\begin{align}
+\text{Score}_{\text{BM25}}(x, d)
+&= \sum_{t \in x \cap d} \text{IDF}(t)\,
+   \frac{f(t, d)\,(k+1)}
+        {f(t, d) + k \left(1 - b + b \frac{|d|}{\text{avgdl}}\right)}
+\end{align}
+where $f(t, d)$ is the frequency of term $t$ in document $d$, and $k$, $b$ are hyperparameters controlling term frequency scaling and document length normalization.
+
+
+Dense retrieval techniques such as DPR compute similarity in a learned embedding space:
+\begin{equation}
+\label{eq:dpr}
+\text{Score}_{\text{DPR}}(x, d) = \phi_q(x)^\top \phi_d(d)
+\end{equation}
+where $\phi_q$ and $\phi_d$ are neural encoders for queries and documents, respectively, enabling semantic matching even in the absence of exact term overlap.
+
+The retrieval distribution is typically normalized using a softmax:
+\begin{equation}
+P(d \mid x) = \frac{\exp(\text{Score}(x, d))}{\sum\limits_{d' \in D} \exp(\text{Score}(x, d'))}
+\end{equation}
+This converts raw similarity scores into a proper probability distribution over the retrieved set. As introduced in the original RAG framework~\cite{lewis2020rag}, this probabilistic treatment allows the generator to marginalize over all retrieved documents-weighting each document's contribution by its retrieval score-rather than conditioning generation on a single top-ranked passage. The resulting distribution directly feeds into Equation~\eqref{eq:rag-generation}, where $P(d \mid x)$ governs how each retrieved document's generated probability is combined into the final output distribution.
+
+This softmax-marginalization treatment is a specific modeling choice, not a universal requirement of RAG systems, and it is worth being explicit about what it assumes and what it costs. First, the normalization in Eq.~(6) is computed only over the top-$k$ retrieved set $D$, not the full corpus $\mathcal{C}$: $P(d\mid x)$ is a distribution over the $k$ documents the retriever has already selected, not a calibrated estimate of relevance over all possible evidence, so the formulation inherits whatever recall errors occurred upstream in $R(x,\mathcal{C})$. Second, this is the RAG-Sequence/RAG-Token marginalization originally proposed by Lewis et al.~\cite{lewis2020rag}, which treats each retrieved document as conditionally independent given the query-an assumption that simplifies inference but does not allow the model to reason jointly across documents the way a single concatenated context would. Not all systems in this survey adopt it: several architectures discussed in \S\ref{sec:taxonomy} instead condition deterministically on a fixed top-$k$ concatenation (treating $P(d\mid x)$ as implicitly uniform or thresholded rather than softmax-weighted), or replace the marginal in Eq.~(6) entirely with learned re-ranking or critique scores (e.g., Algorithm~\ref{alg:defensive-rag}'s $\widetilde{\mathrm{Rel}}(q,d)$). We retain the softmax formulation here because it is the most common closed-form baseline against which compression-, defense-, interaction-, and reasoning-aware variants in later sections can be compared, not because it is the only valid choice.
+
+\vspace{1em}
+\noindent The full retrieval-augmented inference process is summarized in Algorithm~\ref{alg:rag}, which outlines both offline index construction and online document selection during generation.
+
+\begin{algorithm}[t]
+\caption{RAG Pipeline}
+\label{alg:rag}
+\begin{algorithmic}[1]
+\Require Input query $x$, corpus $\mathcal{C}$, embedding model $\phi$, retriever $R$, generator $\mathcal{G}$, top-$k$ parameter $k$
+\Ensure Generated response $\hat{y}$
+\Statex
+\State // \textbf{Offline: Index Construction}
+\ForAll{$d_i \in \mathcal{C}$}
+    \State $v_i \gets \phi_d(d_i)$ \Comment{Encode documents}
+\EndFor
+\State Store $\{v_i\}$ in vector index $\mathcal{I}$
+
+\Statex
+\State // \textbf{Online: Inference Pipeline}
+\State $q \gets \phi_q(x)$ \Comment{Encode query}
+\State $D \gets R(q, \mathcal{I})$ \Comment{Retrieve top-$k$ docs}
+\State $C \gets \text{concat}(x, D)$ \Comment{Combine query and retrieved context}
+\State $\hat{y} \gets \mathcal{G}(C)$ \Comment{Generate grounded output}
+\State \Return $\hat{y}$
+\end{algorithmic}
+\end{algorithm}
+
+This retrieval-augmented framework enables the system to dynamically incorporate new information without retraining, improving factual grounding, explainability, and domain adaptability. By separating retrieval from generation while coupling them at inference time, RAG provides a flexible architecture capable of supporting evolving domains and high-stakes applications. This theoretical grounding forms the basis for the taxonomic analysis presented in subsequent sections.
+
+
+\subsection{Historical Development}
+
+Early retrieval systems such as TF-IDF and BM25 enabled large-scale lexical document search but were limited by surface-level term matching, which hindered semantic flexibility. This motivated the development of neural retrieval methods-and eventually the tight coupling of retrieval with generative language models-that provide deeper semantic alignment and more flexible knowledge integration.
+
+The introduction of neural retrieval models in the late 2010s marked a transformative shift toward more expressive retrieval mechanisms. Dense retrieval systems such as DPR employed deep neural networks to map queries and documents into a shared embedding space, enabling semantic similarity computation via vector distance rather than relying solely on lexical overlap. This innovation significantly improved retrieval quality and made it possible to integrate external evidence more effectively into downstream language generation tasks. The formalization of the RAG framework in 2020 by researchers at Facebook AI and OpenAI further advanced this trajectory by unifying dense retrieval with generative LLMs into a tightly coupled inference workflow. Unlike earlier pipeline-style approaches, this unified architecture allowed models to generate responses that were contextually coherent and grounded in verifiable external knowledge, resulting in substantial improvements on knowledge-intensive benchmarks. More recently, long-context retrieval systems have extended this trajectory to entire documents and heterogeneous knowledge sources, supporting multi-hop inference, dynamic knowledge adaptation, and domain-specific reasoning.
+
+\subsection{Positioning Relative to Prior RAG Surveys}
+
+
+\input{tables/survey_comparison}
+
+Recent surveys have examined RAG systems from a variety of perspectives, yet each tends to focus on a specific subset of challenges rather than providing a unified methodological analysis. Brehme et al.~\cite{brehme2025ragtrust} focus on evaluation methodologies, particularly the reliability of LLM-based judges and the challenges associated with automated assessment of generated content. Hindi et al.~\cite{hindi2025enhancing} emphasize precision and interpretability within legal-domain RAG, offering application-specific insights but lacking generalizable evaluation frameworks that extend beyond legal settings. Ni et al.~\cite{ni2025trustworthyrag} approach RAG from the standpoint of trustworthiness, discussing robustness, safety, and fairness but not addressing dataset construction, indexing behavior, or generator-side evaluation. Zheng et al.~\cite{zheng2025visionrag} extend RAG analysis into the multimodal space by examining retrieval-augmented vision-language systems, while Oche et al.~\cite{oche2025systematic} provide a broad systematic review that highlights year-wise progress and industrial adoption trends. Finally, Singh et al.~\cite{singh2025agenticretrievalaugmentedgenerationsurvey} survey agentic RAG, emphasizing planning, tool use, and autonomous workflows in retrieval-augmented agents. However, none of these surveys synthesize a unified evaluation perspective that spans the core components of RAG pipelines, including datasets, retrievers, indexing strategies, and generation modules.
+
+Table~\ref{tab:survey-comparison} summarizes the distinctions between these prior works and the focus of this survey. Existing literature primarily centers on trust, domain specificity, multimodal reasoning, or agentic behavior, each typically treated as an isolated concern rather than part of a broader organizing structure. By contrast, this survey organizes RAG research along four orthogonal axes-compression and efficiency, defensive and safety-aware design, interactive and user-centric personalization, and complex multi-step reasoning-each formalized through a dedicated objective, reference algorithm, and synthesis of representative contributions. This structure addresses practical needs for system builders who must jointly reason about retrieval cost, safety, personalization, and reasoning depth rather than treating these as disconnected design choices. Although agentic RAG represents an important emerging direction~\cite{singh2025agenticretrievalaugmentedgenerationsurvey}, it is aligned with different goals-autonomous planning and tool use-and remains orthogonal to the architectural and methodological taxonomy developed in this work. Instead, we concentrate on the foundational mechanisms that govern RAG behavior and shape the effectiveness, safety, personalization, and reasoning capacity of deployed retrieval-augmented systems. Concretely, the distinctive contribution of this survey is not its choice of topics but its organizing principle. Where prior surveys partition the field either by a single concern (trust, domain, modality, or agentic behavior) or by pipeline stage (retrieval versus generation), we organize it by the \emph{design tension a system is built to optimize}: accuracy under cost (RQ1), robustness under adversarial or biased evidence (RQ2), alignment with evolving user state (RQ3), and fidelity across multi-step reasoning (RQ4). This is the dimension along which a practitioner actually chooses, and we make it comparable by pairing each axis with a formal objective (Eq.~\eqref{eq:eff-obj}-\eqref{eq:reason-obj}), a reference algorithm (Algorithms~\ref{alg:compression-rag}-\ref{alg:multi-step-rag}), and the cross-axis method comparison in Table~\ref{tab:cross-axis}-a level of structured, side-by-side analysis that the prose-driven organization of prior surveys does not provide.
+
+
+
+
+
+\subsection{Taxonomy Structure and Cross-Axis Comparison}
+
+This taxonomy is organized along two levels with explicit branching criteria. At the \emph{first level}, we partition the field into four problem domains-compression and efficiency, defensive RAG, interactive and user-centric RAG, and complex reasoning-each corresponding to one of the research questions RQ1-RQ4 introduced in \S\ref{sec:introduction}. At the \emph{second level}, we deliberately do not branch by chronology; instead, within each axis we group contributions into \emph{families of solutions defined by the sub-problem they solve} (for efficiency, e.g., utility-cost optimization, structural compression, domain-adaptive retrieval, and evaluation tooling). The branching criterion at this level is therefore the \emph{mechanism} a method uses to address its axis's central tension, not its date of publication. This produces subsubsections that are comparable across axes and that map onto the shared design features summarized in Table~\ref{tab:cross-axis}.
+
+Although all four axes share the retrieve-then-generate backbone of Algorithm~\ref{alg:rag}, their objectives differ in \emph{what they optimize and which control variable they expose}. The efficiency objective (Eq.~\eqref{eq:eff-obj}) maximizes a utility-to-cost \emph{ratio}, exposing the compression cost $C_\phi(d_i)$ as its lever; the defensive objective (Eq.~\eqref{eq:def-obj}) replaces that ratio with an additive \emph{risk penalty} $(1-\mathcal{T}(d))+\mathcal{P}(d)+\mathcal{B}(d)$ weighted by relevance, exposing per-document toxicity, privacy, and bias scores; the interactive objective (Eq.~\eqref{eq:int-obj}) introduces \emph{user-conditioned} terms $H(u,d)$ and $F(d,u)$ under a personalized policy $\pi_u(d\mid q)$, exposing interaction history and feedback; and the reasoning objective (Eq.~\eqref{eq:reason-obj}) is the only \emph{multi-step} formulation, summing a per-step retrieval-grounded term with coherence and consistency regularizers across $T$ reasoning steps. The reference algorithms differ correspondingly: the efficiency and defensive pipelines (Algorithms~\ref{alg:compression-rag} and~\ref{alg:defensive-rag}) re-score a single retrieved set-by cost and by risk, respectively-whereas the interactive pipeline (Algorithm~\ref{alg:interactive-rag}) samples from a user-conditioned distribution and the reasoning pipeline (Algorithm~\ref{alg:multi-step-rag}) re-enters retrieval at every step. Read together, each formulation relaxes a different limitation of the plain RAG objective (Eq.~\eqref{eq:rag-generation}): efficiency adds cost-awareness, defense adds risk-awareness, interactivity adds user state, and reasoning adds multi-hop temporal structure.
+
+Table~\ref{tab:cross-axis} operationalizes this comparison at the method level: it characterizes representative systems from each axis by the cross-cutting design features they exhibit and the research question(s) they primarily address, making explicit how a given subset of features maps to progress on a specific RQ.
+
+\input{tables/cross_axis}
+
+\subsection{Compression and Efficiency-Driven RAG}
+\label{sec:compression-efficiency}
+
+The compression and efficiency axis is included in the taxonomy because a large portion of recent RAG research explicitly examines the computational bottlenecks introduced by retrieval at scale~\cite{raptor2024, xrag2024, rqrag2024, stochasticrag2024}. As external corpora continue to grow and RAG systems increasingly integrate heterogeneous sources, a consistent theme across the literature is the need to reduce retrieval latency, limit token overhead, and improve the relevance–cost trade-off when selecting context. These concerns are especially salient in production systems, where inference cost and throughput place tight constraints on how much context can be retrieved and processed. Many works therefore treat retrieval as an optimization problem that balances the benefits of additional evidence against the cost of longer input sequences and slower decoding. This pattern recurs across studies published from 2020-2025 and motivates treating compression- and efficiency-oriented approaches as a distinct dimension within the broader RAG landscape. In practice, this axis captures methods that rethink how much to retrieve, how to compress it, and how to allocate scarce context budget without sacrificing model performance.
+
+We define a retrieval- and compression-aware objective for compression- and efficiency-driven RAG systems as follows:
+\begin{equation}
+\label{eq:eff-obj}
+\min_{\theta, \phi} \; \mathbb{E}_{q \sim \mathcal{Q}} \left[ \sum_{i=1}^{k} \mathcal{U}(q, d_i) \cdot \log \left( \frac{p_\theta(d_i \mid q)}{C_\phi(d_i)} \right) \right].
+\end{equation}
+
+\noindent where:
+\begin{itemize}
+  \item \( q \in \mathcal{Q} \): input query drawn from the query distribution.
+  \item \( d_i \): the \(i\)-th retrieved document for query \(q\).
+  \item \( p_\theta(d_i \mid q) \): retrieval probability of document \(d_i\) given query \(q\), parameterized by retriever parameters \( \theta \).
+  \item \( \mathcal{U}(q, d_i) \in [0,1] \): utility function measuring the relevance or helpfulness of \(d_i\) for query \(q\).
+  \item \( C_\phi(d_i) > 0 \): compression cost or token-level cost of including document \(d_i\), parameterized by compression module \( \phi \).
+  \item \( \log \left( \frac{p_\theta(d_i \mid q)}{C_\phi(d_i)} \right) \): log-efficiency score balancing relevance and cost.
+\end{itemize}
+
+\noindent This objective prioritizes high-utility, low-cost documents for inclusion in the context window, reflecting the core trade-offs in compression- and efficiency-driven RAG. The retriever aims to surface documents that are semantically aligned with the query, while the compression model estimates the expected cost of including each document in the LLM’s input context (e.g., token length, redundancy, or entropy). The log-ratio quantifies how much useful information each document provides relative to its cost, thereby guiding the selection of documents that maximize informativeness per token under constrained budgets. In other words, the retrieval model attempts to approximate the ideal allocation of context, where each additional token contributes meaningful evidence rather than redundant or distracting information. This formulation captures a principle that appears implicitly across many systems, even when it is not written explicitly as an optimization objective.
+
+The expression also highlights the central relevance–cost trade-off that defines this axis. The term $p_\theta(d_i \mid q)$ represents the retrieval probability of a document being useful for answering the query, while $C_\phi(d_i)$ captures token-level compression cost, redundancy, entropy, or other length-based constraints. The log-ratio thus prioritizes documents that provide high expected utility while incurring minimal context overhead, a principle underlying many efficiency-focused RAG systems. Algorithm~\ref{alg:compression-rag} sketches a generic compression-aware pipeline that reflects common design choices: scoring documents by utility and cost, filtering noisy or low-yield evidence, and constructing a compact context set for downstream generation. Variants of this pipeline appear in systems that use hierarchical retrieval~\cite{raptor2024}, minimal-context prompting~\cite{xrag2024}, reranking~\cite{reranker2023}, and other strategies~\cite{superposition2024} aimed at controlling inference-time cost while preserving answer quality.
+
+\begin{algorithm}[t]
+\caption{Compression-Aware Retrieval-Augmented Generation}
+\label{alg:compression-rag}
+\begin{algorithmic}[1]
+\Require Query $q$, corpus $\mathcal{C}$, retriever parameters $\theta$, compressor parameters $\phi$, top-$k$ retrieval size
+\Ensure Compressed document context $D_{\text{comp}}$ for generation
+\State $q_{\text{vec}} \gets \phi_q(q)$ \Comment{Encode query}
+\State $D \gets \text{RetrieveTopK}(q_{\text{vec}}, \mathcal{C}, \theta)$
+\ForAll{$d_i \in D$}
+    \State Compute $\mathcal{U}(q, d_i)$ \Comment{Utility or relevance score}
+    \State Compute $C_\phi(d_i)$ \Comment{Compression or cost estimate}
+    \State Compute efficiency score $E_i \gets \log\left( \frac{p_\theta(d_i \mid q)}{C_\phi(d_i)} \right)$
+\EndFor
+\State $D_{\text{comp}} \gets \text{SelectTopDocuments}(D, \text{based on } E_i)$
+\State \Return $D_{\text{comp}}$
+\end{algorithmic}
+\end{algorithm}
+
+
+
+This pipeline reflects operations found across the literature: utility estimation, compression-aware scoring, noise filtering, and selection of high-efficiency documents. Variants of these steps appear in works on few-shot retrieval, hierarchical access, query reformulation, and token-minimal context construction, often combined with model-side optimizations such as pruning or distillation. Together, they illustrate how efficiency considerations increasingly shape the design of modern RAG systems and motivate this axis of the taxonomy. Figure~\ref{fig:compression} contrasts this compression-aware pipeline with a normal RAG pipeline, showing how compressed-index lookup and contextual compression narrow a full candidate chunk set down to the minimal evidence passed to the generator.
+
+\subsubsection*{3.1.1 Utility-Cost Optimization and Query Refinement}
+
+The most direct expression of this axis is the effort to maximize the usefulness of retrieved evidence relative to its cost, mirroring the utility term $\mathcal{U}(q, d_i)$ and the log-efficiency score at the heart of the objective defined for this axis. Several methods establish the building blocks of utility- and cost-aware retrieval. REINA (Retrieving from the traINing datA) proposed enhancing NLP task performance by retrieving semantically similar labeled examples from the training set~\cite{reina2022}. Although REINA did not involve external retrieval, it highlighted the potential of instance-level context reuse and drew attention to the computational bottlenecks involved in large-scale index traversal-an issue central to efficient RAG. In a similar spirit, \textit{Improving Language Models by Retrieving from Trillions of Tokens}~\cite{retrieval-trillions2022} demonstrated that integrating retrieval over vast external corpora could substantially improve language modeling, especially in low-resource or domain-specific settings. By retrieving over vast external corpora, it makes the cost of indiscriminate retrieval a first-order concern-precisely the cost that the utility-cost objective is designed to manage.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.65\textwidth]{figures/compression-rag.pdf}
+    \caption{Schematic of Compression and Efficiency-Driven RAG systems.}
+    \label{fig:compression}
+\end{figure*}
+
+A complementary line of work made clear why cost-aware selection matters. \textit{LLMs Can Be Easily Distracted by Irrelevant Context}~\cite{shi2023llmdistraction} showed that even high-performing LLMs could suffer substantial performance drops when presented with extraneous or misleading context. These findings underscore the need for careful filtering and query refinement so that compression and pruning do not discard useful evidence, a principle that methods operationalize in several ways. Augmentation-aware retrievers explicitly model the interaction between retrieved context and generative objectives, encouraging retrieval policies that better align with the downstream use of evidence and treating the retriever and generator as co-adaptive modules rather than disjoint components~\cite{augmentation-retriever2023}. Prompt-guided retrieval strategies extended this idea to non-knowledge-intensive tasks such as classification and text generation, using prompt reranking to better align retrieved context with task-specific requirements~\cite{prompt-guided2023}. Query-side refinement is more targeted still: RQ-RAG provides modules that dynamically rewrite retrieval queries to improve document relevance and address the brittleness of static query formulations~\cite{rqrag2024}, while broader studies of context-selection strategies across multiple domains argued that one-size-fits-all retrieval policies fail to generalize and advocated adaptive mechanisms informed by dataset characteristics and task objectives~\cite{wang2025chainofretrievalaugmentedgeneration}. Stochastic RAG made the cost-utility trade-off explicit by adopting utility-maximization formulations that guide retrieval based on expected generation quality, directly instantiating the utility term $\mathcal{U}(q, d_i)$ that the efficiency objective seeks to maximize per unit of context cost~\cite{stochasticrag2024}.
+
+\subsubsection*{3.1.2 Structural Compression and Hierarchical Retrieval}
+
+A second family of methods targets the compression cost $C_\phi(d_i)$ directly, reducing the token and computational footprint of retrieved evidence through structural means. On the model side, structured pruning methods compress generative backbones without significant loss in performance, offering a lightweight alternative for latency-sensitive applications~\cite{structured-pruning2023}. On the representation side, SANTA pretrains language models with an inductive bias toward structured data formats, improving dense retrieval from semi-structured corpora such as tables or knowledge graphs~\cite{santa2023}. Rather than retrieving flat sets of passages, RAPTOR organizes information into recursive tree-based abstractions that can be traversed or summarized, enabling more efficient reasoning over multi-level content; in effect, it implements the SelectTopDocuments step of Algorithm~\ref{alg:compression-rag} over a hierarchy of higher-level units rather than a flat candidate set~\cite{raptor2024}. Compression itself was pushed to an extreme by xRAG, which distills relevant information into minimal tokens without compromising response quality-an approach that directly minimizes the compression-cost term $C_\phi(d_i)$ in the efficiency objective~\cite{xrag2024}. Superposition prompting complements these methods by exploring parallel retrieval streams that reduce inference latency and filter noisy documents~\cite{superposition2024}.
+
+\subsubsection*{3.1.3 Domain-Adaptive and Low-Supervision Retrieval}
+
+A third theme concerns adapting retrieval to new domains and operating under limited supervision, where the cost being optimized is the cost of labeled data and domain transfer rather than tokens alone. The challenge of handling diverse retrieval sources was tackled in \textit{RAG across Heterogeneous Knowledge}~\cite{yu2022retrieval}, which addressed integrating information across corpora with varying formats, quality, and domain alignment through multi-source retrieval and fusion. To reduce the cost of labeled supervision, PROMPTAGATOR proposed a few-shot dense retrieval pipeline that required as few as eight examples, using LLMs to synthesize training queries in data-scarce settings and lowering the entry barrier for new retrieval systems~\cite{dai2022promptagator}. Retrieval was also used as a form of implicit supervision in model synthesis for domain-specific languages (DSLs), where in-domain exemplars guide generation and help systems cope with out-of-distribution generalization~\cite{dsl}. Generalization to unseen tasks was advanced by UPRISE, a universal prompt retrieval system for zero-shot evaluation that leverages retrieval to design effective prompts without task-specific tuning~\cite{uprise2023}, while in the recommendation domain RAG techniques were adapted for open-world personalization by incorporating retrieval-augmented knowledge into recommender pipelines~\cite{rag-recsys2023}.
+
+As RAG expanded into specialized domains, structure- and language-aware retrieval became central. Chunking strategies tailored to financial documents were proposed to improve retrieval granularity in dense, highly technical corpora~\cite{financial-rag2024}, and benchmarks such as LegalBench-RAG~\cite{legalbench-rag} together with Arabic-specific evaluations highlighted the challenges of non-English, morphologically rich, and highly structured legal data retrieval~\cite{arabicrag2024,legalbench2024}. The same low-supervision, domain-adaptive philosophy carried RAG into new application areas: retrieval-augmented test generation surfaced relevant code or documentation during test synthesis to support software engineering workflows~\cite{testgen2024}, generative retrieval methods incorporated richer item and user context into recommender systems~\cite{genrev2024}, and retrieval-guided generation was used for synthetic dataset creation to improve diversity and realism~\cite{synthesizrr2024}. Collectively, these methods show how retrieval can act as both a knowledge source and a control signal that supports domain adaptation and personalization under constrained supervision.
+
+\subsubsection*{3.1.4 Evaluation and Toolkits}
+
+Progress on efficiency-driven RAG has been accompanied by infrastructure for measuring and reproducing it. Modular toolkits such as FlashRAG, RAG Foundry, and RAGLAB emerged as open-source platforms that support configurable, reproducible experimentation across datasets and architectures, providing standardized interfaces for retrievers, generators, and evaluators that lower the barrier to entry and enable more systematic comparisons~\cite{flashrag2024, ragfoundry2024, raglab2024}. On the evaluation side, RAGAS introduced automated, reference-free metrics that assess both retrieval quality and generation fidelity~\cite{ragas2024}, while RAGBench provided a multi-domain benchmark for explainable RAG evaluation across tasks and retrieval configurations~\cite{ragbench2024}. Other studies focused on the impact of embedding models on retrieval relevance, underscoring that embedding choice remains a critical but often underappreciated factor in RAG performance~\cite{embedding-eval2024}. Together, these efforts make clear that evaluating efficiency involves not only latency and context length but also how compression and retrieval decisions affect downstream quality.
+
+Taken as a whole, compression- and efficiency-driven RAG spans four complementary families: utility-aware query refinement, structural and hierarchical compression, domain-adaptive retrieval under limited supervision, and comprehensive evaluation ecosystems. This collective shift has enabled RAG to scale across domains, adapt to new modalities, and maintain high utility even under compute and data constraints, making efficiency a cornerstone of modern knowledge-augmented generation that connects retrieval mechanics, model architecture, and evaluation under a common cost-aware perspective.
+
+\subsection*{Key Takeaways \& Insights}
+
+Compression- and efficiency-driven RAG research reveals several consistent themes across the literature. A central insight is the importance of optimizing the trade-off between document utility and context cost, as formalized in Eq.~\eqref{eq:eff-obj} and operationalized by Algorithm~\ref{alg:compression-rag}. Across heterogeneous modalities, languages, and structured corpora, the recurring need is for adaptive methods that manage distractors and balance relevance against computational overhead. Recent advances in compression such as pruning, distillation, and augmentation-aware retrieval show a shift toward systems capable of operating efficiently under tight latency or memory constraints while maintaining generation quality. Despite this progress, current approaches face limitations including brittle retrieval scoring, loss of semantic fidelity under aggressive compression, sensitivity to ambiguous queries, insufficient robustness to domain shift, and a lack of unified evaluation standards for cost-aware retrieval performance.
+
+Common failure modes mirror these limitations: models often over-retrieve redundant or irrelevant evidence, under-retrieve essential information when compression is overly aggressive, or become susceptible to distractors that mislead generation. Existing systems also struggle with static query formulations and inconsistent handling of structured or multilingual sources. Several gaps remain open, including the absence of a general framework for jointly optimizing retrieval and compression, limited understanding of how compression affects multi-step reasoning, and the need for adaptive, intent-aware retrieval strategies. For practitioners, effective deployment requires balancing retrieval depth with context budget, incorporating reranking or utility scoring to filter noise, tuning compression to the specific task, and adopting structure-aware retrieval when working with specialized corpora. Monitoring common failure modes and leveraging query-refinement mechanisms can further improve robustness in real-world, latency-sensitive RAG applications.
+
+
+
+
+
+
+\subsection{Defensive RAG}
+\label{sec:defensive-rag}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/defense.pdf}
+    \caption{Comparison between standard and defensive RAG pipelines, illustrating safeguards for harmful content detection, prompt sanitization, and bias-aware document retrieval.}
+    \label{fig:defense}
+\end{figure*}
+
+Figure~\ref{fig:defense} contrasts a normal RAG pipeline with a defensive RAG pipeline, in which an explicit harmful-content/bias detection stage either reframes the prompt or routes retrieval through a bias-aware, safe-document branch before generation. Defensive RAG is included as a core axis of this taxonomy because a significant portion of recent work (2022-2024) explicitly focuses on mitigating hallucinations, reducing bias, improving adversarial robustness, and preventing privacy leakage in retrieval-augmented systems~\cite{filco2023, selfrag2023, poisonedrag2024, fairrag2024}. As RAG enters high-risk domains such as healthcare, finance, law, and public policy, safety and trustworthiness have become fundamental design criteria rather than optional add-ons. Standard RAG pipelines that simply retrieve and condition on documents may inadvertently propagate misinformation, expose sensitive information, or amplify harmful biases embedded in external corpora. These risks motivate specialized architectures and objectives that treat safety, fairness, and privacy as first-class optimization goals. Defensive RAG systems therefore modify both retrieval and generation to respect risk-aware constraints, filter or downweight harmful evidence, and introduce verification or critique stages before producing final outputs. Within this taxonomy, these efforts are grouped under a single axis to highlight shared techniques and challenges in building robust, trustworthy RAG systems.
+
+We define a bias-mitigation, vulnerability-aware, and privacy-preserving objective for Defensive RAG systems as follows:
+\begin{align}
+\label{eq:def-obj}
+\mathcal{L}_{\text{DefRAG}}
+&= \mathbb{E}_{q \sim \mathcal{Q}} \Bigg[
+    \sum_{d \in \mathcal{D}_q} 
+    \Big( (1 - \mathcal{T}(d)) 
+    + \mathcal{P}(d)
+\notag\\
+&\qquad
+    + \mathcal{B}(d) \Big)
+    \cdot \mathrm{Rel}(q, d)
+\Bigg]
+\end{align}
+
+\noindent where:
+\begin{itemize}
+  \item $\mathcal{Q}$ is the distribution over user queries $q$.
+  \item $\mathcal{D}_q$ is the set of retrieved documents for query $q$.
+  \item $\mathrm{Rel}(q, d) \in [0, 1]$ is the retrieval relevance score between $q$ and $d$.
+  \item $\mathcal{T}(d) \in [0, 1]$ is the probability that document $d$ is non-toxic.
+  \item $\mathcal{P}(d) \in [0, 1]$ is the probability that document $d$ contains private or sensitive content.
+  \item $\mathcal{B}(d) \in [0, 1]$ is the bias score of document $d$.
+\end{itemize}
+
+\noindent This formulation penalizes documents that are toxic, biased, or privacy-sensitive. Intuitively, $(1 - \mathcal{T}(d)) + \mathcal{P}(d) + \mathcal{B}(d)$ estimates the expected harm associated with a retrieved document, while multiplication with $\mathrm{Rel}(q, d)$ penalizes harmful documents in proportion to how influential they would be in generation. Documents that are both highly relevant and highly risky thus receive large penalties, encouraging the system to either exclude them or replace them with safer alternatives. In practice, this objective can be realized through filtering, reweighting, or constrained optimization over the retrieved set.
+
+\vspace{1em}
+\noindent Algorithm~\ref{alg:defensive-rag} outlines the core retrieval logic used in defensive RAG pipelines, illustrating how safety and fairness constraints can be integrated into the retrieval loop.
+
+\begin{algorithm}[t]
+\caption{Bias-, Privacy-, and Safety-Aware Defensive RAG}
+\label{alg:defensive-rag}
+\begin{algorithmic}[1]
+\Require Query $q$, corpus $\mathcal{C}$, scoring models $\mathcal{T}, \mathcal{P}, \mathcal{B}$, relevance function $\mathrm{Rel}$
+\Ensure Filtered document set $D_{\text{safe}}$, generated response $\hat{y}$
+\State $q_{\text{vec}} \gets \phi_q(q)$ \Comment{Encode query}
+\State $D_{\text{cand}} \gets \text{RetrieveTopK}(q_{\text{vec}}, \mathcal{C})$
+\ForAll{$d \in D_{\text{cand}}$}
+    \State Compute relevance $\mathrm{Rel}(q, d)$
+    \State Compute risk score:
+    $S_d \gets (1 - \mathcal{T}(d)) + \mathcal{P}(d) + \mathcal{B}(d)$
+    \State Compute safe-weighted score:
+    $\widetilde{\mathrm{Rel}}(q, d) \gets \mathrm{Rel}(q, d) \cdot (1 - S_d)$
+\EndFor
+\State $D_{\text{safe}} \gets \text{SelectTop}(D_{\text{cand}}, \widetilde{\mathrm{Rel}})$
+\State $\hat{y} \gets \mathcal{G}(q, D_{\text{safe}})$
+\State \Return $\hat{y}$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:defensive-rag} implements a filtered document selection loop that enforces ethical and safety constraints during retrieval. Candidate documents are first retrieved using a standard relevance function and are then re-scored using toxicity, privacy, and bias estimates before being passed to the generator. Similar filtering and reweighting strategies appear in systems such as FILCO~\cite{filco2023}, SELF-RAG~\cite{selfrag2023}, and LLM-based reranking pipelines~\cite{reranker2023}, which dynamically rescore documents using signals linked to safety, factuality, or alignment with system policies. These approaches illustrate how retrieval itself can be treated as a controllable, safety-critical component rather than a neutral preprocessing step.
+
+\subsubsection*{3.2.1 Filtering, Reranking, and Retrieval-Aware Critique}
+
+A first family of defensive methods treats retrieval itself as a controllable, safety-critical stage by filtering, reranking, or critiquing candidate evidence before it reaches the generator. One subgroup shows how the choice of retrieved context can steer model behavior: UPRISE uses universal prompt retrieval to dynamically select task-relevant prompts from curated pools, enabling LLMs to perform well on unseen tasks without manual prompt tuning~\cite{wan2025cognitive}. Although initially focused on prompt retrieval rather than document-level RAG, it demonstrated that retrieved context functions as a control mechanism influencing both the style and content of generation. At the document level, the FILCO framework applies fine-grained filtering to select high-quality documents after retrieval, improving factual alignment and reducing hallucination; in effect, FILCO performs the risk-aware re-scoring of $\widetilde{\mathrm{Rel}}(q, d)$ that Algorithm~\ref{alg:defensive-rag} applies before passing documents to the generator~\cite{filco2023}.
+
+LLMs were also found useful not only as generators but as rerankers and retrieval-aware critics. While LLMs often struggle with few-shot information extraction, they can be highly effective as rerankers for hard-to-disambiguate queries, allowing initial candidate documents to be filtered or re-scored before final generation~\cite{reranker2023}. The synergy between retrieval and generation was pushed further by SELF-RAG, which combines retrieval, generation, and a learned critique model to increase factuality; SELF-RAG effectively implements the critique loop implicit in Algorithm~\ref{alg:defensive-rag}, re-querying and re-scoring evidence whenever a learned quality-estimation signal for the current output falls below a threshold~\cite{selfrag2023}. These retrieval-aware critique mechanisms show how defensive behavior can be built directly into the architecture rather than bolted on as an external safety filter, giving models a natural interface for applying policy constraints when certain topics or evidence types warrant additional scrutiny.
+
+\subsubsection*{3.2.2 Bias, Fairness, and Sociocultural Safety}
+
+Beyond factual reliability, a growing body of work investigates fairness and ethical concerns in RAG systems. Studies such as~\cite{bias-chatgpt2023} and~\cite{muslim-bias2023} revealed persistent demographic and cultural biases in retrieved and generated outputs, indicating that retrieval may replicate or amplify existing societal stereotypes. These findings were reinforced by~\cite{llms-not-fair2023}, which questioned the objectivity of LLM-based evaluation pipelines in domains with high sociocultural sensitivity and highlighted the need for domain-aware retrieval strategies that account for the trustworthiness and appropriateness of external knowledge sources. As RAG systems increasingly mediate access to information, such biases risk reinforcing misinformation or systemic prejudice at scale, since the combination of biased retrieval and uncritical generation can present skewed or harmful content as authoritative. In terms of the defensive objective, this line of work targets the bias term $\mathcal{B}(d)$, arguing that fairness and safety must be treated as end-to-end properties of the RAG pipeline rather than attributes of the language model alone, and motivating the integration of bias detectors, content filters, and policy constraints across retrieval and generation stages.
+
+Figure~\ref{fig:interactive} illustrates how user-in-the-loop mechanisms restructure retrieval through clarification, iterative refinement, and contextual adjustment-concepts that parallel the defensive filtering, safety-aware reranking, and bias suppression strategies discussed here. Although the figure primarily highlights interactive RAG, similar design principles apply when humans or policy modules provide feedback on retrieved evidence and generated outputs, closing the loop between user preferences, safety constraints, and system behavior.
+
+\subsubsection*{3.2.3 Privacy, Leakage, and Adversarial Robustness}
+
+A third family of methods addresses the privacy and adversarial risks that arise when retrieval draws on external or untrusted corpora, corresponding to the privacy term $\mathcal{P}(d)$ in the defensive objective. Foundational studies compared retrieval-based augmentation with fine-tuning for injecting external knowledge, highlighting trade-offs between flexibility, safety, and control~\cite{ft-vs-retrieval2024}, while analyses of RAG failure modes documented engineering bottlenecks such as hallucination persistence, attribution ambiguity, and irrelevant retrieval~\cite{seven-failure-points2024}. Privacy and information leakage emerged as especially pressing concerns, as researchers showed how RAG systems might expose sensitive data through unfiltered retrieval, corrupted knowledge bases, or misconfigured access controls~\cite{privacy-rag2024,sageframework}. The risk is acute in high-stakes settings: in healthcare, for instance, retrieving sensitive or misaligned documents can lead to ethically problematic outputs or inadvertent disclosure of private information~\cite{badrag,ragaccesscontrol}.
+
+Several approaches respond by constraining or reshaping the retrieval corpus. Some systems use synthetic data as a retrieval corpus to reduce direct exposure of sensitive information while still providing useful evidence~\cite{synthetic-rag2024}, and others enforce strict access-control policies so that retrieval respects organizational or regulatory boundaries~\cite{access-control-rag2024}. Work on adversarial robustness developed strategies to detect and neutralize poisoned content in knowledge bases, including defenses proposed in BADRAG and related studies~\cite{blackbox,badrag,poisonedrag2024}. Filtering-based approaches aim to suppress distracting or malicious documents, while controlled noise injection-introducing random but non-toxic documents-was surprisingly found to improve model calibration and accuracy by reducing overconfidence~\cite{noise-rag2024}. Denial-of-service-style attacks on RAG retrieval were studied as well, emphasizing the need for secure ranking systems and robust retrieval infrastructures~\cite{jam-rag2024}.
+
+\subsubsection*{3.2.4 Verification and Benchmarking}
+
+A final family of work focuses on verifying outputs and benchmarking robustness, complementing retrieval-side filtering with post-hoc checks on what the system is willing to assert. The need for such checks is shown by HaluEval, which benchmarks hallucination prevalence across multiple LLMs and emphasizes the role of retrieval filtering in minimizing such errors~\cite{halueval2023}. Complementing this, chain-of-verification methods validate claims retrieved from external sources before generation, allowing models to cross-check evidence and flag inconsistencies~\cite{chain-verification2024}, while multilingual robustness techniques~\cite{multilingual-awareness2024} and factual boundary analysis~\cite{factual-boundaries2024} improve uncertainty estimation and reduce overconfident errors in sparse or misaligned settings.
+
+Benchmarking efforts emerged to evaluate RAG robustness and factual consistency more systematically. IRSC and UDA proposed real-world and zero-shot benchmarks for measuring resilience under distribution shift and noisy retrieval~\cite{irsc2024, uda2024}, BERGEN provided a modular library for unified evaluation across diverse datasets and metrics~\cite{bergen2024}, and domain-specific metrics such as Face4RAG for Chinese factuality evaluation emphasized the need for culturally informed evaluation pipelines~\cite{face4rag2024}. Fairness concerns~\cite{counterfactualprompting} were examined in \textit{Towards Fair RAG}~\cite{fairrag2024,fairrag}, which showed how retrieval ranking can skew information exposure and exacerbate representational imbalances. Collectively, these developments define the emerging field of Defensive RAG: by combining filtering, reranking, uncertainty modeling, bias mitigation, privacy preservation, and ethical safeguards, these systems move beyond naive retrieval toward principled, risk-aware architectures. Defensive RAG thus complements the efficiency-focused axis by emphasizing not just how much and how fast we retrieve, but also what we retrieve and how safely it can be used.
+
+\subsection*{Key Takeaways \& Insights}
+
+Defensive RAG research highlights the growing need for robustness, trustworthiness, and ethical safeguards in retrieval-augmented systems. The literature emphasizes that factual reliability depends not only on retrieving relevant evidence but also on filtering out toxic, biased, misleading, or privacy-sensitive documents, as formalized in Eq.~\eqref{eq:def-obj} and Algorithm~\ref{alg:defensive-rag}, establishing retrieval as a controllable, safety-critical component of the pipeline rather than a neutral preprocessing step.
+
+Despite this progress, Defensive RAG faces several limitations and failure modes that remain open challenges. Current approaches struggle with reliably detecting subtle bias, privacy risks, and toxic content, and safety filters may incorrectly suppress benign documents or fail to block harmful ones. Retrieval-scoring methods remain sensitive to adversarial or noisy corpora, and systems can still over-retrieve misleading evidence, under-retrieve safe but essential information, or propagate biases embedded in external knowledge bases. Existing work does not fully address the difficulty of jointly optimizing relevance, safety, and fairness, nor the problem of ensuring robustness under distribution shift, poisoned documents, or large-scale misinformation campaigns.
+
+For practitioners, deploying Defensive RAG requires adopting risk-aware scoring, performing rigorous filtering and reranking of retrieved documents, and monitoring failure cases such as hallucinations, leakage, and biased responses. Applying verification or self-reflection mechanisms when uncertainty is high, and carefully designing privacy controls, fairness-sensitive retrieval policies, and adversarial resilience strategies are critical for safe deployment in sensitive domains. These practices can help bridge the gap between research prototypes and production-ready systems, ensuring that retrieval-augmented architectures are not only powerful but also responsible and trustworthy in real-world use.
+
+
+\subsection{Interactive, User-Centric RAG Systems}
+\label{sec:interactive-user-centric}
+
+Traditional RAG systems are typically designed around static retrieval pipelines that optimize document relevance with respect to a query. However, such pipelines often ignore the dynamic, user-driven nature of real-world interactions, where user goals may shift over time, context evolves across turns, and retrieved knowledge must adapt accordingly. In many deployed systems, retrieval remains fixed and query-only, even though users provide rich signals through feedback, preferences, and interaction history. This axis of the taxonomy captures RAG architectures that are interactive, user-aware, and context-sensitive, enabling LLMs to refine, adapt, or personalize their retrieval and generation processes based on user intent and evolving input. These systems aim to move from a one-shot, query-centric view toward iterative, session-based behavior that reflects long-term user needs. Given the growing volume of work that explicitly models user intent, feedback, and personalization over time~\cite{chatrec2023, personarag2024, eragent2024, iseeq2021}, interactive, user-centric RAG constitutes a distinct axis in the taxonomy, separate from purely efficiency- or defense-oriented methods.
+
+We define a user-conditioned, interaction-aware objective for interactive RAG systems as:
+\begin{align}
+\label{eq:int-obj}
+\mathcal{L}_{\text{InterRAG}}
+&= \mathbb{E}_{(q, u) \sim \mathcal{U}} \Bigg[
+      \sum_{d \in \mathcal{D}_{q,u}} 
+      \Big(
+          \alpha \, S(q, d)
+        + \beta \, H(u, d)
+\notag\\
+&\qquad
+        + \gamma \, F(d, u)
+      \Big)
+      \pi_{u}(d \mid q)
+   \Bigg]
+\end{align}
+
+
+\noindent where:
+\begin{itemize}
+  \item $\mathcal{U}$ is the distribution over query–user pairs $(q, u)$.
+  \item $\mathcal{D}_{q,u}$ is the set of retrieved documents for query $q$ and user $u$.
+  \item $S(q, d) \in [0, 1]$ is the semantic relevance score between query $q$ and document $d$.
+  \item $H(u, d) \in [0, 1]$ is the historical interaction alignment score between user $u$ and document $d$.
+  \item $F(d, u) \in [0, 1]$ is the feedback compatibility score estimating how well document $d$ aligns with user preferences.
+  \item $\pi_{u}(d \mid q)$ is the user-conditioned document selection policy.
+  \item $\alpha, \beta, \gamma \in \mathbb{R}_{+}$ are tunable weights controlling the trade-off between query relevance, historical consistency, and personalization.
+\end{itemize}
+
+\noindent Intuitively, this objective encourages the system to select documents that are simultaneously semantically relevant to the current query ($S$), consistent with the user’s prior interactions or history ($H$), and compatible with explicit or implicit feedback signals ($F$). The weights $\alpha, \beta, \gamma$ govern how strongly each of these dimensions contributes to the final score, while the user-conditioned policy $\pi_u(d \mid q)$ translates these scores into a personalized distribution over documents. In practice, these quantities may be implemented using neural scorers, heuristic features, or combinations thereof, but the objective highlights the shared goal of aligning retrieval with evolving user intent. This formulation captures the essence of interactive RAG: retrieval is no longer purely query-driven but shaped by user identity, history, and feedback.
+
+\vspace{1em}
+\noindent The end-to-end interactive personalization pipeline is described in Algorithm~\ref{alg:interactive-rag}.
+
+\begin{algorithm}[t]
+\caption{Interactive, User-Aware RAG Pipeline}
+\label{alg:interactive-rag}
+\begin{algorithmic}[1]
+\Require Query $q$, user profile $u$, document corpus $\mathcal{C}$, selection policy $\pi_u$, scoring functions $S$, $H$, $F$
+\Ensure Personalized context $D_{q,u}$ and generated response $\hat{y}$
+\State $q_{\text{vec}} \gets \phi_q(q)$ \Comment{Encode query}
+\State $D_{\text{cand}} \gets \text{RetrieveTopK}(q_{\text{vec}}, \mathcal{C})$
+\ForAll{$d \in D_{\text{cand}}$}
+    \State Compute $S(q, d)$ \Comment{Query–document semantic relevance}
+    \State Compute $H(u, d)$ \Comment{User history alignment score}
+    \State Compute $F(d, u)$ \Comment{Feedback/personalization score}
+    \State Compute total score:
+    $R_d \gets \alpha S(q, d) + \beta H(u, d) + \gamma F(d, u)$
+\EndFor
+\State $\pi_u(d \mid q) \gets \text{Softmax over } R_d$
+\State Sample $D_{q,u} \sim \pi_u(d \mid q)$ \Comment{Personalized document selection}
+\State $\hat{y} \gets \mathcal{G}(q, D_{q,u})$ \Comment{Generate response with selected context}
+\State \Return $\hat{y}$
+\end{algorithmic}
+\end{algorithm}
+
+
+
+
+
+Algorithm~\ref{alg:interactive-rag} outlines a retrieval–generation loop that integrates user feedback, profile information, and intent modeling to personalize outputs. Given a query and user identity, candidate documents are scored not just by semantic relevance to the query ($S(q,d)$) but also by how well they align with the user’s historical interactions ($H(u,d)$) and expressed or inferred preferences ($F(d,u)$). A learned or heuristic document selection policy $\pi_u$ combines these scores and samples a final set of documents $D_{q,u}$ to serve as input context for the generator. This interactive loop enables adaptation over sessions, dynamic query expansion, and alignment with user expectations, making it well-suited for recommendation, conversational agents, and domain-specific assistants. Variants of this pipeline are instantiated in systems such as Chat-REC~\cite{chatrec2023}, ERAGent~\cite{eragent2024}, PersonaRAG~\cite{personarag2024}, and adaptive conversational RAG frameworks~\cite{adaptiveconvo2024}, which implement user-aware scoring and policy-based document selection. Figure~\ref{fig:interactive} (introduced earlier) conceptually contrasts naive RAG with interactive architectures that incorporate user feedback, intent clarification, and iterative refinement, mirroring the components formalized in Algorithm~\ref{alg:interactive-rag}.
+
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/Interactive-RAGs-Cropped.png}
+    \caption{Comparison between Normal RAG and Interactive, User-Centric RAG architectures.}
+    \label{fig:interactive}
+\end{figure*}
+
+\subsubsection*{3.3.1 Intent Clarification and Information-Seeking}
+
+A first family of interactive RAG work focuses on closing the gap between a user's initial query and their actual information need, treating clarification and proactive question-asking as part of the retrieval loop. The introduction of metaprompts, as proposed in \textit{Prompt Programming for LLMs: Beyond the Few-Shot Paradigm}, enabled models to generate their own prompts based on task goals, shifting the burden of instruction design away from the user~\cite{metaprompt2021}. This approach demonstrated that well-structured zero-shot prompts could match or even outperform traditional few-shot examples, especially in general-purpose reasoning tasks. However, despite improving the interface between user input and model response, this strategy remained fundamentally reactive: models could only operate within the constraints of the given prompt and could not independently identify or seek missing information.
+
+Addressing this constraint, ISEEQ framed LLMs as interactive agents capable of generating Information-Seeking Questions (ISQs) to clarify, refine, or expand a user's initial query~\cite{iseeq2021}. By leveraging knowledge graphs and dynamic meta-information retrieval, the system enriched semantic representations of user intent and enabled models to initiate clarifying sub-questions during generation, integrating a knowledge-aware passage retriever with a generative-adversarial reinforcement learning framework ~\cite{cbd2022} to keep those questions coherent and retrieval-relevant. This marked a conceptual shift from static prompt execution to dialogue-like, multi-turn interaction in which the model actively queries external knowledge in response to internal uncertainty. The same proactive philosophy motivated generate-then-read paradigms such as \textit{GENREAD}, which reversed the traditional retrieve-then-generate pipeline by letting LLMs synthesize their own contextual documents before generating an answer~\cite{genread2023}. While promising in terms of focus and relevance, this raised questions about factual grounding and led to hybrid strategies that combine generative context construction with retrieval-based verification. Together, these early methods established a key design principle for interactive RAG: user intent must be modeled explicitly, and retrieval should respond not only to the initial query but also to evolving information needs.
+
+\subsubsection*{3.3.2 Personalization and Dialogue-Driven Retrieval}
+
+A second family of systems adapts retrieval and generation to individual users and to the evolving state of a conversation, instantiating the historical-alignment term $H(u, d)$ and feedback term $F(d, u)$ of the interactive objective. One thread targets stylistic adaptation: \textit{Diversify Question Generation with Retrieval-Augmented Style Transfer} shows that retrieval can support not only factual accuracy but also creative diversity, adapting outputs to user tone, task framing, or information preferences~\cite{styletransfer2023}. Personalization and transparency were explored more directly in systems like \textit{Chat-REC}, which embedded RAG within recommender systems to enhance explainability and interactive refinement, treating user interaction history as a dynamic prompt space and retrieving contextual cues to personalize recommendations in real time~\cite{chatrec2023}. This history-driven selection is precisely what the user-conditioned policy $\pi_{u}(d \mid q)$ in Algorithm~\ref{alg:interactive-rag} is meant to capture. For explicit user modeling, \textit{PersonaRAG} and \textit{Adaptive RAG for Conversational Systems} use user-specific modeling and adaptive retrieval invocation to reduce redundancy and improve fluency in open-ended conversations~\cite{personarag2024, adaptiveconvo2024}; PersonaRAG in particular scores documents against an explicit user profile, operationalizing the historical-alignment term $H(u, d)$ that distinguishes interactive retrieval from purely query-driven retrieval.
+
+Personalization also proved valuable in instructional and assistive settings. Personalized learning systems leveraged RAG to deliver contextually appropriate content, as seen in applications for children with developmental disabilities~\cite{rag-education2024} and in feedback generation from lecture materials in programming education~\cite{rag-feedback2024}, while \textit{RAMO} and \textit{MOOC-RAG} addressed course recommendation by drawing on course catalogs and student behavior~\cite{ramo2024}. Dialogue-driven retrieval was further extended toward diverse viewpoints, as multi-perspective query interfaces surfaced contrasting positions via RAG-enhanced synthesis~\cite{multiperspective2024}. The same task-adaptive instinct appeared in high-precision applications, where interactive RAG was evaluated on math question answering~\cite{mathrag2023}, intelligence reporting~\cite{fabula2023}, and cross-lingual information access~\cite{crosslingualrag2023}; in each case retrieval was tuned to the user task and optimized for objectives such as factuality, contextual alignment, or language sensitivity, marking a shift from retrieval-as-lookup to retrieval-as-dialogue.
+
+\subsubsection*{3.3.3 Retriever-LLM Alignment and Agent Architectures}
+
+A third family of work concerns how interactive systems are built-aligning retrievers with LLM needs and assembling modular, agent-like architectures around the retrieval loop. One subgroup treats retrieval as something the model actively manages: \textit{Teaching LLMs to Self-Debug} provides mechanisms for evaluating and improving the model's own retrieval choices and reasoning chains~\cite{selfdebug2023}, while \textit{Active RAG} treats retrieval as a dynamic decision space rather than a fixed preprocessing step~\cite{active-rag2023}. Flexible retrieval substrates supported these behaviors: \textit{LLM-Embedder} provided a unified embedding model for cross-source retrieval, accommodating user demonstrations, memory stores, and structured databases within a single framework~\cite{llmembedder2023}, and document- or tool-oriented interaction was enabled by RAG-based form filling and structured input parsing~\cite{formrag2023} and by \textit{TableGPT}, which unified interaction with tables, commands, and natural language through external functional interfaces~\cite{tablegpt2023}. Multimodal grounding extended these architectures beyond text, as \textit{MiniGPT-4} incorporated image-grounded context into generation~\cite{minigpt42023} and \textit{mPLUG-Owl} demonstrated modular designs combining vision, audio, and text retrieval~\cite{mplugowl2024}.
+
+A central challenge in this family is the divergence between retriever relevance scoring and the actual utility of retrieved content for LLM inference. This ``preference gap'' was directly addressed in \textit{Bridging the Preference Gap between Retrievers and LLMs}, which argued that retrievers must be trained not only for surface relevance but for alignment with model reasoning and user-specific information needs-in effect learning the user-conditioned policy $\pi_{u}(d \mid q)$ rather than a generic relevance score~\cite{retriever-alignment2024}. Related training-time strategies included \textit{RA-DIT}, which applied dual instruction tuning to both retriever and generator for holistic alignment~\cite{radit2024}, and RADA, which generated training samples via retrieval-guided context construction, shifting RAG from a purely inference-time tool to one that also shapes model training~\cite{rada2024}. Modular agent architectures brought these components together: \textit{ERAGent} presented a RAG agent equipped with question rewriting, retrieval triggers, knowledge filtering, and user-specific reading modules-a concrete instantiation of the rewrite-trigger-filter-read pipeline formalized in Algorithm~\ref{alg:interactive-rag}~\cite{eragent2024}-while \textit{IM-RAG} modeled internal reasoning chains via learned inner monologues across retrieval rounds to enhance context continuity in dialogue~\cite{imrag2024}. Interactive RAG was also extended to new modalities and to transparency: RAG was applied to large-scale video libraries~\cite{ragvideo2024}, \textit{RAG-Ex} introduced explainable pipelines that let users trace how each retrieved chunk contributed to the output~\cite{ragex2024}, and \textit{PromptBench} offered a unified framework for evaluating prompt-response dynamics across LLMs and RAG configurations~\cite{promptbench2024}.
+
+Across these three families, interactive, user-centric RAG combines intent clarification and information-seeking question generation, personalization and dialogue-driven retrieval, and retriever-LLM alignment within agent architectures to support dynamic, personalized, and multimodal interaction. Intent-clarification methods structure input and enable LLMs to proactively seek missing context; personalization and dialogue-driven methods incorporate user profiles, dialogue history, and domain-specific knowledge to guide retrieval and generation; and alignment-focused methods use inner-monologue reasoning, retriever-LLM alignment, and explainable outputs to redefine RAG as an interactive, user-aware layer within intelligent systems. This trajectory reflects a fundamental shift from static augmentation to real-time, adaptive knowledge integration, positioning RAG as a central component in human-aligned, feedback-driven AI.
+
+\subsection*{Key Takeaways \& Insights}
+
+Interactive, user-centric RAG systems represent a major shift from static, query-only retrieval pipelines toward adaptive, intent-aware, and personalized knowledge integration. Algorithm~\ref{alg:interactive-rag} formalizes this paradigm by integrating semantic relevance, historical alignment, and user feedback (Eq.~\eqref{eq:int-obj}) into a unified scoring and sampling policy for document selection, treating retrieval as a dynamic loop rather than a one-shot preprocessing step. Across domains such as recommendation, education, and cross-lingual information access, interactive RAG mechanisms improve contextual alignment, enhance transparency, and support richer user-driven workflows by incorporating user profiles, preference modeling, and adaptive reasoning strategies.
+
+Despite these advances, key limitations and failure modes remain. Interactive RAG systems often rely on incomplete or brittle user models that may misinterpret intent, overfit to short-term interaction history, or incorrectly generalize user preferences across contexts. Personalization signals may conflict with semantic relevance, leading to retrieval of documents that align with user history but degrade factual accuracy. Feedback signals can be noisy or ambiguous, causing instability in sampling-based policies such as $\pi_u(d \mid q)$; interactive agents may over-query, under-query, or reinforce user misconceptions. Systems built on multimodal pipelines suffer from cascading errors and misalignment between components, while proactive querying approaches may introduce additional latency, compounding retrieval costs. Existing work does not fully resolve how to balance personalization with safety, how to reconcile divergent user preferences in multi-user or collaborative settings, or how to evaluate user-centric retrieval across diverse tasks and modalities. For practitioners, effective deployment requires careful calibration of personalization weights, mechanisms for uncertainty-aware query expansion, transparent feedback channels, and alignment checks that ensure retrieved context remains factual, relevant, and appropriate for the user’s goals. As interactive RAG becomes more deeply integrated into real-world systems, robust user modeling, adaptive retrieval policies, and principled evaluation frameworks will be essential to support reliable and user-aligned performance.
+
+
+\subsection{RAG for Complex Reasoning and Multi-Step Tasks}
+\label{sec:rag-complex-reasoning}
+
+While baseline RAG systems focus primarily on factual grounding and information retrieval, complex real-world tasks often demand structured reasoning, multi-step planning, and sequential decision-making. In such settings, simply retrieving a static set of documents and generating a one-shot answer is rarely sufficient, since solutions must integrate evidence across multiple hops, track intermediate decisions, and revise earlier assumptions when new information appears. This axis of the taxonomy encompasses RAG architectures that explicitly support or enhance such capabilities, either through integration with symbolic structures, iterative generation pipelines, or domain-specific adaptations for reasoning-intensive tasks. These systems typically interleave retrieval with chain-of-thought–style reasoning, allowing models to query external knowledge at intermediate steps rather than only at the outset. Given the growing volume of work that explores retrieval-conditioned chain-of-thought reasoning, structured state updates, and multi-hop inference across diverse domains~\cite{interleavedrag2023, genground2024, planrag2024, gretriever2024}, complex reasoning forms a distinct axis in the taxonomy, separate from efficiency-, safety-, or user-centric RAG. It represents a shift from treating retrieval as a static augmentation mechanism to viewing it as a core component of the reasoning process itself.
+
+A reasoning-aligned objective for complex reasoning and multi-step RAG systems can be formally defined as:
+\begin{align}
+\label{eq:reason-obj}
+\mathcal{L}_{\text{Reason}}
+&= \sum_{t=1}^{T} \Bigg[
+    \underbrace{
+    \mathbb{E}_{r_t \sim \mathcal{R}(h_t)}
+    \left[ 
+        \mathcal{D}_{\text{KL}} \left(
+            p_t(y_t \mid h_t, r_t)
+            \parallel \hat{y}_t
+        \right)
+    \right]
+    }_{\text{Retrieval-grounded step loss}}
+\notag\\
+&\quad
+    + \lambda \cdot 
+    \underbrace{
+        \mathcal{C}(r_t, h_t)
+    }_{\text{Contextual Coherence}}
+    + \gamma \cdot
+    \underbrace{
+        \mathcal{J}(h_t, h_{t-1})
+    }_{\text{Reasoning Consistency}}
+\Bigg]
+\end{align}
+
+\noindent where:
+\begin{itemize}
+  \item $T$: Total number of reasoning steps.
+  \item $h_t$: Hidden state (or intermediate reasoning output) at step $t$.
+  \item $r_t \sim \mathcal{R}(h_t)$: Retrieved documents conditioned on $h_t$ using the retrieval function $\mathcal{R}$.
+  \item $p_t(y_t \mid h_t, r_t)$: Model's output distribution at step $t$, conditioned on prior reasoning and retrieved context.
+  \item $\hat{y}_t$: Ground-truth or target output at step $t$.
+  \item $\mathcal{D}_{\text{KL}}$: Kullback–Leibler divergence measuring discrepancy between the generated and target distribution.
+  \item $\mathcal{C}(r_t, h_t)$: Differentiable coherence function quantifying alignment between retrieved context $r_t$ and reasoning state $h_t$.
+  \item $\mathcal{J}(h_t, h_{t-1})$: Regularizer penalizing incoherent jumps between successive reasoning states.
+  \item $\lambda, \gamma$: Weighting hyperparameters for coherence and reasoning consistency.
+\end{itemize}
+
+\noindent Intuitively, this objective captures the interleaved nature of complex reasoning in RAG. The first term ensures that each intermediate generation step is grounded in retrieved evidence, rather than relying solely on parametric memory. The coherence term encourages retrieved documents to match the evolving reasoning state, so that context remains relevant as the model’s understanding progresses. The consistency term enforces a stable, logically continuous trajectory across steps, discouraging abrupt or contradictory shifts in intermediate conclusions. Together, these components express the multi-hop, interdependent structure of reasoning in complex RAG pipelines, where retrieval, intermediate states, and final outputs are tightly coupled.
+
+\vspace{1em}
+\noindent The complete multi-step reasoning pipeline is formalized in Algorithm~\ref{alg:multi-step-rag}.
+
+\begin{algorithm}[t]
+\caption{Multi-Step Retrieval-Augmented Reasoning}
+\label{alg:multi-step-rag}
+\begin{algorithmic}[1]
+\Require Initial query $q$, retriever $\mathcal{R}$, generator $\mathcal{G}$, reasoning steps $T$
+\Ensure Final output $\hat{y}$
+\State $h_0 \gets \text{Encode}(q)$ \Comment{Initial reasoning state from input}
+\For{$t = 1$ to $T$}
+    \State $r_t \sim \mathcal{R}(h_{t-1})$ \Comment{Retrieve context based on prior state}
+    \State $y_t \gets \mathcal{G}(h_{t-1}, r_t)$ \Comment{Generate intermediate output}
+    \State $h_t \gets \text{UpdateState}(h_{t-1}, y_t)$ \Comment{Advance reasoning state}
+    \State Compute step loss: 
+        $\mathcal{L}_t \gets \mathcal{D}_{\text{KL}}(p_t(y_t \mid h_{t-1}, r_t) \parallel \hat{y}_t)$
+    \State Add coherence penalty: 
+        $\mathcal{L}_t \gets \mathcal{L}_t + \lambda \cdot \mathcal{C}(r_t, h_t)$
+    \State Add consistency penalty: 
+        $\mathcal{L}_t \gets \mathcal{L}_t + \gamma \cdot \mathcal{J}(h_t, h_{t-1})$
+\EndFor
+\State \Return Final output $\hat{y} \gets y_T$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:multi-step-rag} describes a structured reasoning loop in RAG systems designed for multi-hop tasks such as complex question answering, procedural generation, or scientific explanation. The process begins by encoding the query into an initial hidden state $h_0$, which represents the model’s initial interpretation of the problem. At each timestep $t$, relevant documents are retrieved based on the current reasoning state, and this context then conditions the generator to produce an intermediate output $y_t$. The output is used to update the hidden state $h_t$, enabling chained inference and accumulation of partial conclusions over time. Each step is supervised via KL divergence against step-specific ground truths, while coherence and consistency penalties ensure that retrieved content aligns semantically with the current reasoning state and that the reasoning path remains logically valid across timesteps. This formulation mirrors the mechanics of systems such as interleaved retrieval with chain-of-thought reasoning~\cite{interleavedrag2023}, GenGround~\cite{genground2024}, and multi-view multi-hop reasoning pipelines that integrate feedback-based retrieval throughout the reasoning chain. Figure~\ref{fig:complex} visually illustrates the distinction between naive single-shot RAG and multi-step reasoning RAG architectures, aligning with the multi-step flow formalized in Algorithm~\ref{alg:multi-step-rag}.
+
+\subsubsection*{3.4.1 Structured and Symbolic Reasoning (Code, Tables, and Knowledge Graphs)}
+
+A first family of complex-reasoning RAG systems operates in structured domains, where the logical form of the data-code, tables, or graphs-forces retrieval to respect task-specific structure rather than treat content as flat text. At the prompt level, UPRISE dynamically selects prompts for knowledge-intensive NLP tasks, reducing reliance on manual instruction design and partially structuring downstream reasoning~\cite{uprise2021}. In code, Liu et al. introduced a hybrid Graph Neural Network to model local and global code dependencies, integrating retrieval to improve summarization fidelity and logical coherence~\cite{codegnn2021}. REDCODER reframes retrieval as an emulation of real-world development workflows rather than a content-fetch mechanism: by mimicking how programmers consult related code snippets, documentation, and examples, it improves both generation quality and task efficiency~\cite{redcoder2021}. Across these approaches-prompt selection, structure-aware retrieval, and task-mimetic workflows-the common requirement is close alignment between the retrieval strategy and the structure of the problem being solved.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/complexity-rags.pdf}
+    \caption{Illustration of Normal RAG versus Complex Reasoning RAG. While the Naive
+RAG pipeline retrieves documents and generates a direct response to the initial query, the Complex Reasoning RAG decomposes the query into sub-questions, performs stepwise retrieval, and incrementally builds a structured, multi-step response tailored to complex information needs.}
+    \label{fig:complex}
+\end{figure*}
+
+Beyond code, structured reasoning also spans tables and graphs. T-RAG proposed an end-to-end model that jointly trained dense retrievers and generative decoders for structured table inputs, eliminating the need for separate modules and reducing error propagation, and establishing a template for tightly coupled retrieval-generation architectures in structured settings~\cite{trag2022}. Across this application space, core reasoning limitations in standard LLMs-weak planning, fragile multi-step inference, and limited self-correction-motivate the retrieval-augmented and chain-of-thought–style mitigations discussed throughout this axis. Knowledge-graph grounding addressed some of these limitations directly: \textit{Knowledge Graph-Augmented Language Models} employed structured KG-based retrieval to offer a more interpretable and verifiable grounding layer for dialogue generation~\cite{kgdialogue2023}. This subgroup also includes dedicated graph-reasoning frameworks such as \textit{G-Retriever} and \textit{GRAG}, which advance structured question answering by aligning retrieval with graph traversal paths~\cite{gretriever2024, grag2024}. Across these systems, retrieval is organized around explicit structure-syntax trees, table schemas, or graph topology-so that evidence selection mirrors the relationships the task depends on.
+
+\subsubsection*{3.4.2 Interleaved and Iterative Retrieval}
+
+A second, cross-cutting family makes retrieval part of the reasoning loop itself, fetching new evidence as intermediate conclusions evolve-exactly the structure formalized by the multi-step objective and Algorithm~\ref{alg:multi-step-rag}. The defining example is \textit{Interleaving Retrieval with Chain-of-Thought Reasoning}, which allowed retrieval to occur at each reasoning step, adapting context as the model's understanding evolved and substantially improving multi-hop performance by fetching new evidence when earlier assumptions proved insufficient~\cite{interleavedrag2023}; this is precisely the per-step retrieval $r_t \sim \mathcal{R}(h_t)$ and retrieval-grounded step loss that Algorithm~\ref{alg:multi-step-rag} supervises. Related work pushed iterative refinement further: \textit{Tree of Clarifications} introduced a structured decomposition of ambiguous questions so that RAG systems resolve intent before generating final responses~\cite{clarificationtree2023}, while zero-shot information retrieval and entailment-aware filtering enabled models to function in low-supervision settings and reduced the impact of noisy context injection~\cite{zeroshotrag2023, entailmentfiltering2023}. Auxiliary memory played a complementary role: self-memory mechanisms allow LLMs to revisit and refine previous outputs, improving long-horizon consistency and reducing reasoning drift-directly serving the consistency regularizer $\mathcal{J}(h_t, h_{t-1})$ that penalizes incoherent jumps between successive reasoning states~\cite{selfmemory2023}. Planning and emergent reasoning behaviors form a further group, with \textit{LLM+P} improving planning proficiency by aligning retrieval with optimal policy reasoning~\cite{llmp2023}, studies on \textit{Retrieve-and-Sample} and long-tail knowledge representation examining how RAG handles rare facts~\cite{longtail2023}, and work on analogical reasoning showing that LLMs begin to exhibit human-like analogy formation when scaled and structured appropriately~\cite{analogyrag2023}.
+
+A further group scales these loops to longer contexts and more explicit planning. \textit{Retrieval Meets Long Context LLMs} introduced retrieval-enhanced strategies for integrating extensive textual input, a necessity for academic research and case-based analysis~\cite{longcontextrag2024}, and \textit{PlanRAG} introduced a structured plan-then-retrieve methodology that injects decision-making logic before retrieval so that context selection reflects task structure~\cite{planrag2024}. \textit{InstructRetro} fine-tuned retrieval-pretrained models via instruction tuning so that retrieval was informed by model intent rather than static query similarity~\cite{instructretro2024}. Multi-hop reasoning itself was made more flexible: \textit{GenGround: Generate-then-Ground} reversed the standard pipeline by letting the model propose intermediate reasoning steps that are then verified or corrected through targeted retrieval-tightening the coherence term $\mathcal{C}(r_t, h_t)$ between retrieved context and the evolving reasoning state~\cite{genground2024}-while \textit{Unlocking Multi-View Insights} integrated multiple perspectives during multi-hop retrieval to improve coverage and contextual coherence~\cite{multiviewrag2024}. Robustness of the retrieval substrate became a concern as these loops grew more powerful: \textit{Black-Box Opinion Manipulation Attacks} exposed how retrieval pipelines could be compromised to inject biased or adversarial information~\cite{blackboxattack2024,blackboxopinion}, prompting missing-information–guided retrieval that identifies gaps in current evidence and actively seeks complementary documents~\cite{missinginfo2024} and dynamic relevance scoring with entailment-aware filtering, as in \textit{DR-RAG}, to preserve precision under noisy or adversarial conditions~\cite{drrag2024}. Layered, multi-intent generation was likewise handled iteratively by \textit{RichRAG}, which decomposes complex user goals into ordered sub-intents~\cite{richrag2024}.
+
+\subsubsection*{3.4.3 Domain-Specific Complex Reasoning (Medical, Legal, and Mathematical)}
+
+A third family adapts these reasoning mechanisms to high-stakes domains whose corpora, conventions, and accuracy requirements demand specialized pipelines. In medicine, LLMs augmented with minimal supervision and retrieval access have been shown to extract clinically relevant data and encode medical knowledge effectively~\cite{clinicalrag2022}, and knowledge-grounded conversation benefited from retrieving and fusing external documents to produce more informative, context-aware dialogue that adapts its retrieval choices to unpredictable user input~\cite{ragdialogue2022}. Domain adaptability was tackled head-on by \textit{Improving the Domain Adaptation of RAG Models}, which combined multi-domain fine-tuning and retrieval optimization to improve open-domain question answering across new settings~\cite{ragdomain2023}, while reading-comprehension–style training was used to facilitate knowledge transfer across domains~\cite{adaptreading2023}. High-stakes and formal domains received targeted treatment: in mathematics, \textit{MATHPROMPTER} extended RAG to formal reasoning by retrieving formulas and theorems relevant to natural-language problems~\cite{mathprompter2023}; in medicine, \textit{Almanac} and \textit{Towards Expert-Level Medical Question Answering} grounded retrieval in trusted medical corpora to increase factual accuracy and safety~\cite{almanac2023}; and in scientific synthesis, \textit{PaperQA} expanded RAG's reach into long-context, evidence-based research workflows~\cite{paperqa2023}.
+
+Domain specialization extends to more demanding deployments. In the medical domain, \textit{Development and Testing of RAG for Preoperative Instruction Generation} stressed precise, interpretable reasoning for high-stakes deployments~\cite{medinstructionrag2024}, and \textit{i-MedRAG} improved medical QA by enabling dynamic, iterative question refinement throughout a reasoning trajectory~\cite{imedrag2024}. In law, \textit{CBR-RAG} fused retrieval with case-based reasoning, retrieving legal precedents and aligning them with user queries~\cite{casegpt} to emulate expert legal reasoning patterns~\cite{mvrag}. Engineering and education were addressed by \textit{SAPPhIRE modeling with RAG}, which supported design-rationale retrieval and structured explanation~\cite{sapphirerag2024}, and by \textit{Lecture-RAG for Feedback Generation}, which tailored feedback based on lecture content and student performance~\cite{lecturefeedbackrag2024}. Evaluation kept pace with these domain-specific demands: \textit{FACT, FETCH, AND REASON} introduced FRAMES, a benchmark for reasoning fidelity across fact-checking, retrieval precision, and multi-hop inference~\cite{frames}; \textit{DomainRAG} and \textit{Benchmarking RAG for Medicine} highlighted the importance of field-adapted datasets for understanding reasoning under real-world constraints~\cite{domainrag2024, medicalbench2024}; and \textit{Automated Exam Generation for RAG Models} probed reasoning depth and robustness using exam-style questions~\cite{exameval2024}. Table~\ref{tab:qa_rag_models} summarizes representative QA-centric systems across these accuracy, consistency, and retrieval-effectiveness dimensions, while Table~\ref{tab:legal_sci_rag_2} details retrieval and reasoning metrics for representative legal and scientific RAG systems such as CaseGPT, CBR-RAG, LegalBench-RAG, and HyPA-RAG.
+
+\input{tables/qa_rag_models}
+
+Taken together, complex-reasoning RAG spans structured and symbolic retrieval over code, tables, and graphs; interleaved and iterative retrieval woven into the reasoning loop; and domain-specific pipelines for high-stakes settings such as medicine and law. Across these families, the unifying principle is retrieval-mediated rather than retrieval-enhanced reasoning: structured memory, symbolic representations, multi-view retrieval, and dynamic feedback are combined so that retrieval participates in each reasoning step rather than only at the outset, positioning RAG as a central enabler of trustworthy, adaptive, and structured intelligence.
+
+\subsection*{Key Takeaways \& Insights}
+
+RAG systems for complex reasoning and multi-step tasks mark a transition from single-shot factual grounding to structured, iterative inference that more closely resembles human problem solving. The objective in Eq.~\eqref{eq:reason-obj} and the multi-step procedure in Algorithm~\ref{alg:multi-step-rag} formalize this paradigm by supervising each reasoning step with retrieval-grounded losses, enforcing semantic coherence between retrieved context and intermediate states, and regularizing the consistency of the reasoning trajectory across timesteps. Together, the methods surveyed in this axis form a rich design space that blends symbolic structure, auxiliary memory, dynamic retrieval, and iterative feedback to support planning, counterfactuals, and high-stakes decision-making far beyond naive retrieve-then-read pipelines.
+
+At the same time, current approaches exhibit important limitations and characteristic failure modes. Multi-step architectures are vulnerable to error accumulation: spurious intermediate steps, poorly decomposed sub-questions, or misaligned retrieval at early timesteps can cascade into incoherent final answers, even when individual components (retriever, generator, planner) perform well in isolation. Retrieval triggers and step counts are often heuristic, leading to over-retrieval that bloats context and under-retrieval that starves later reasoning stages of critical evidence; long-context methods can still lose track of earlier steps or rely on shallow pattern matching rather than genuine multi-hop reasoning. Benchmarks, while increasingly sophisticated, only partially capture real-world requirements such as robustness to adversarially injected evidence, domain shift, and incomplete or missing information, leaving gaps in how reasoning fidelity is measured and optimized~\cite{blackboxattack2024, missinginfo2024, drrag2024}. For practitioners, effective use of complex-reasoning RAG entails constraining the number of reasoning steps, instrumenting systems to log and inspect intermediate states, and combining interleaved retrieval with explicit decomposition, clarification, and verification (e.g., missing-information–guided retrieval, entailment-aware filtering, multi-view evidence checks). It is crucial to tune retrieval and planning jointly, prioritize trusted, domain-specific corpora in high-stakes applications, and evaluate on multi-hop, domain-adapted benchmarks to ensure that added architectural complexity translates into more reliable, interpretable, and safe reasoning rather than merely longer chains of brittle steps.
+
+
