@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this survey or its taxonomy, please cite the article below."
+title: "Mapping the RAG landscape: a four-axis taxonomy of efficiency, defense, interactivity, and reasoning"
+type: dataset
+license: CC-BY-NC-ND-4.0
+doi: 10.1007/s10462-026-11715-2
+authors:
+  - family-names: Sunil
+    given-names: Meghana
+  - family-names: Shravya
+    given-names: V.
+  - family-names: Venkatraman
+    given-names: Shravan
+  - family-names: Dhanith
+    given-names: P. R. Joe
+preferred-citation:
+  type: article
+  title: "Mapping the RAG landscape: a four-axis taxonomy of efficiency, defense, interactivity, and reasoning"
+  authors:
+    - family-names: Sunil
+      given-names: Meghana
+    - family-names: Shravya
+      given-names: V.
+    - family-names: Venkatraman
+      given-names: Shravan
+    - family-names: Dhanith
+      given-names: P. R. Joe
+  journal: "Artificial Intelligence Review"
+  volume: 60
+  issue: 1
+  start: 18
+  year: 2027
+  date-published: "2026-09-28"
+  doi: 10.1007/s10462-026-11715-2
